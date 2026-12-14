@@ -20,7 +20,7 @@ npm test
 Para testar o site já publicado, em vez da cópia local:
 
 ```
-set URL=https://reinaldopintado.github.io/stylus-pro/
+set URL=https://stylus-pro-app.github.io/
 npm test
 ```
 
