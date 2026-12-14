@@ -112,6 +112,11 @@ function parseTLV(s) { const o = {}; let i = 0; while (i < s.length) { const id 
   ok(lp[1] === null, 'parseReq rejeita 29/02 em ano comum', lp[1]);
   ok(lp[2] && lp[2].date === '2026-12-31', 'parseReq aceita 31/12', lp[2]);
   ok(lp[3] === null, 'parseReq rejeita 31/04', lp[3]);
+  const ext = await T(t => [t.parseReq('Olá! Quero agendar um horário:\nTerça, 15 de dezembro às 13:20'), t.parseReq('pode ser 3 de março às 9h?'), t.parseReq('dia 20 de janeiro de 2028 10:30'), t.parseReq('31 de fevereiro às 10:00')]);
+  ok(ext[0] && ext[0].date === '2026-12-15' && ext[0].time === '13:20', 'parseReq lê a mensagem nova do agendamento', ext[0]);
+  ok(ext[1] && ext[1].date === '2027-03-03' && ext[1].time === '09:00', 'parseReq "3 de março" vira próximo ano', ext[1]);
+  ok(ext[2] && ext[2].date === '2028-01-20' && ext[2].time === '10:30', 'parseReq mês por extenso com ano', ext[2]);
+  ok(ext[3] === null, 'parseReq rejeita "31 de fevereiro"', ext[3]);
   const lk = await T(t => [t.parseReq('#marcar=20270231-1000-Ana'), t.parseReq('#marcar=20261216-2500'), t.parseReq('#marcar=20280229-0930-Ana')]);
   ok(lk[0] === null, 'link #marcar com 31/02 rejeitado', lk[0]);
   ok(lk[1] === null, 'link #marcar com 25h rejeitado', lk[1]);

@@ -24,7 +24,7 @@ async function step(name, fn) { console.log('> ' + name); try { await fn(); } ca
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push('console: ' + m.text()); });
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push('console: ' + m.text() + (m.location() && m.location().url ? ' [' + m.location().url.slice(0, 120) + ']' : '')); });
   ctx.on('page', p => { if (p !== page) p.close().catch(() => {}); });
   await page.clock.install({ time: new Date('2026-12-14T10:00:00-04:00') });
 
@@ -340,6 +340,7 @@ async function step(name, fn) { console.log('> ' + name); try { await fn(); } ca
     await sheet().locator('.chip', { hasText: '30 dias' }).click();
     ok((await sheet().locator('.chip.on').textContent()).includes('30'), 'período 30 dias');
     await shot('12-enviar-horarios');
+    ok((await sheet().textContent()).includes('toque em “Colar pedido”'), 'janela de envio explica como marcar o pedido');
     await sheet().getByRole('button', { name: 'Ver como o cliente vê' }).click();
     await page.waitForTimeout(200);
     ok((await page.locator('#app').textContent()).includes('Agendamento') && (await page.locator('#tabs').isHidden()), 'página do cliente sem menu');
@@ -347,22 +348,34 @@ async function step(name, fn) { console.log('> ' + name); try { await fn(); } ca
     await page.locator('.cal-d.avail').first().click();
     await page.locator('.slots .slot').first().click();
     const go = page.locator('#bkGo');
-    ok((await go.getAttribute('aria-disabled')) === 'true', 'confirmar bloqueado sem nome');
-    await page.waitForTimeout(600); await go.dispatchEvent('click');
-    ok((await toastTxt()).includes('Digite seu nome'), 'pede o nome');
-    await page.locator('#bkName').fill('João Pedro');
+    ok(!(await page.locator('#bkName').count()), 'página do cliente não pede nome');
+    ok((await go.getAttribute('aria-disabled')) !== 'true' && !(await go.getAttribute('class')).includes('dis'), 'botão de confirmar já liberado');
     const bh = await go.getAttribute('href');
-    ok(bh.startsWith('https://wa.me/5567998765432') && decodeURIComponent(bh).includes('#marcar='), 'pedido vai para o WhatsApp do barbeiro', decodeURIComponent(bh).slice(0, 200));
+    ok(bh.startsWith('https://wa.me/5567998765432?text='), 'pedido vai para o WhatsApp do barbeiro', bh.slice(0, 60));
+    const pedido = decodeURIComponent(bh.split('?text=')[1]);
+    const mp = /^Olá! Quero agendar um horário:\n(\S+), (\d{1,2}) de (\S+) às (\d\d:\d\d)$/.exec(pedido);
+    ok(!!mp, 'mensagem tem só o dia e o horário', pedido);
+    ok(!/#marcar|toque aqui|https?:/.test(pedido) && !/[\u{1F300}-\u{1FAFF}]/u.test(pedido), 'mensagem sem link, nome ou emoji', pedido);
     await shot('14-cliente-escolheu');
-    // barbeiro recebe e toca no link #marcar
-    const marcar = decodeURIComponent(bh).match(/https?:\/\/\S+#marcar=\S+/)[0];
+    // barbeiro copia a mensagem e usa "Colar pedido"
     await page.getByRole('button', { name: /Voltar ao app/ }).click();
-    await page.goto(marcar);
-    await page.waitForTimeout(300);
-    ok((await sheet().textContent()).includes('João Pedro') && (await sheet().textContent()).includes('pediu'), 'link #marcar abre pedido com nome');
-    ok((await sheet().locator('select[name=client]').inputValue()) === '__new', 'cliente desconhecido vira novo cliente');
+    await tab('Agenda');
+    await page.getByRole('button', { name: 'Colar pedido' }).click();
+    await sheet().locator('textarea[name=txt]').fill(pedido);
     await submit();
-    ok((await sheet().textContent()).includes('Horário marcado'), 'pedido do link marcado');
+    await page.waitForTimeout(200);
+    const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+    const esperado = '2026-' + String(MES.indexOf(mp[3]) + 1).padStart(2, '0') + '-' + mp[2].padStart(2, '0');
+    ok((await sheet().locator('input[name=date]').inputValue()) === esperado && (await sheet().locator('input[name=time]').inputValue()) === mp[4], 'pedido colado traz dia e horário certos', { esperado, hora: mp[4] });
+    await sheet().locator('select[name=client]').selectOption('__new');
+    await sheet().locator('input[name=nname]').fill('João Pedro');
+    await submit();
+    ok((await sheet().textContent()).includes('Horário marcado'), 'pedido do cliente marcado');
+    await page.keyboard.press('Escape');
+    // links antigos com #marcar continuam funcionando
+    await page.goto(BASE + '#marcar=20261216-1400-Jo%C3%A3o%20Pedro');
+    await page.waitForTimeout(300);
+    ok((await sheet().textContent()).includes('João Pedro') && (await sheet().textContent()).includes('pediu'), 'link #marcar antigo ainda abre o pedido');
     await page.keyboard.press('Escape');
     ok(!page.url().includes('#marcar'), 'hash #marcar limpo da URL');
   });

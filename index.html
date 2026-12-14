@@ -723,7 +723,7 @@ function sheetShare(cid){
   var days=ui.shDays||7,P=slotsPayload(days),cs=S.clients.filter(function(c){return waNumber(c.phone)}).sort(byName);
   ui.share={days:days};
   openSheet('Enviar horários livres','<form id="shareForm"><span class="lbl">Período</span><div class="pills">'+[[7,'Próximos 7 dias'],[14,'14 dias'],[30,'30 dias']].map(function(x){return '<button type="button" class="chip'+(x[0]===days?' on':'')+'" data-act="shdays" data-k="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'
-   +'<p class="sub" style="margin-bottom:12px">'+(P.n?'<b style="color:var(--txt)">'+P.n+' horários livres</b> em '+P.list.length+' '+plural(P.list.length,'dia','dias')+'. O cliente toca no link, escolhe e o pedido chega no seu WhatsApp.':'<span class="red">Nenhum horário livre neste período.</span> Confira seu horário de trabalho.')+'</p>'
+   +'<p class="sub" style="margin-bottom:12px">'+(P.n?'<b style="color:var(--txt)">'+P.n+' horários livres</b> em '+P.list.length+' '+plural(P.list.length,'dia','dias')+'. O cliente toca no link, escolhe e o pedido chega no seu WhatsApp. Para marcar, copie a mensagem dele e toque em “Colar pedido”.':'<span class="red">Nenhum horário livre neste período.</span> Confira seu horário de trabalho.')+'</p>'
    +'<label>Mensagem <span class="note">({nome} vira o nome do cliente)</span><textarea name="msg" rows="8">'+esc(slotsMsg(days))+'</textarea></label>'
    +'<label>Enviar para<select name="to"><option value="">Escolher a conversa no WhatsApp</option>'+cs.map(function(c){return '<option value="'+c.id+'" '+(c.id===cid?'selected':'')+'>'+esc(c.name)+'</option>'}).join('')+'</select></label>'
    +'<div class="stack"><a class="btn wa" id="shWa" target="_blank" rel="noopener" href="#">Abrir no WhatsApp</a><div class="two"><button type="button" class="btn ghost" data-act="shcopy">Copiar mensagem</button><button type="button" class="btn ghost" data-act="previewbook">Ver como o cliente vê</button></div></div>'
@@ -738,6 +738,8 @@ function parseReq(txt){
   if(m){var lk=new Date(+m[1],+m[2]-1,+m[3]);if(lk.getMonth()!==+m[2]-1||lk.getDate()!==+m[3]||+m[4]>23||+m[5]>59)return null;
     try{nm=decodeURIComponent(String(m[6]||'').replace(/\+/g,' '))}catch(e){nm=m[6]||''}return {date:m[1]+'-'+m[2]+'-'+m[3],time:m[4]+':'+m[5],name:nm.trim(),src:'link'}}
   var d=/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/.exec(txt),h=/(\d{1,2})\s*(?::|h)\s*(\d{2})?/.exec(txt.replace(/\d{1,2}\/\d{1,2}(\/\d{2,4})?/g,' '));
+  if(!d){var dx=/(\d{1,2})\s+de\s+(janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+de\s+(\d{4}))?/i.exec(txt); // "15 de dezembro"
+    if(dx)d=[dx[0],dx[1],String(MESES.indexOf(dx[2].toLowerCase().replace('marco','março'))+1),dx[3]]}
   if(!d||!h)return null;
   var y=d[3]?(d[3].length===2?'20'+d[3]:d[3]):String(new Date().getFullYear()),iso=y+'-'+pad(+d[2])+'-'+pad(+d[1]);
   if(!d[3]&&iso<addDays(todayISO(),-30))iso=(+y+1)+iso.slice(4);
@@ -802,14 +804,13 @@ function viewBooking(p){
   h+=calGrid(mon,function(iso,d){var ok=!!av[iso];return '<button class="cal-d'+(ok?' avail':' off')+(iso===BK.day?' sel':'')+'" '+(ok?'data-act="bkday" data-d="'+iso+'"':'disabled')+' aria-label="'+dayLabel(iso)+(ok?', '+av[iso].length+' horários':', sem horários')+'">'+d+'</button>'});
   if(BK.day&&av[BK.day]){
     h+='<h2 class="sec">'+dayLabel(BK.day)+'</h2><div class="slots">'+av[BK.day].map(function(m){return '<button class="slot'+(BK.time===m?' on':'')+'" data-act="bktime" data-t="'+m+'" aria-pressed="'+(BK.time===m)+'">'+m2hm(m)+'</button>'}).join('')+'</div>';
-    if(BK.time!=null&&av[BK.day].indexOf(BK.time)>-1)h+='<div class="card" id="bkCard"><p style="margin-bottom:12px">📅 <b>'+dayLabel(BK.day)+' às '+m2hm(BK.time)+'</b></p><label>Seu nome<input id="bkName" maxlength="50" autocomplete="name" placeholder="Como você se chama?"></label><a class="btn wa dis" aria-disabled="true" id="bkGo" target="_blank" rel="noopener" href="'+bkHref()+'">'+I('message')+'Confirmar pelo WhatsApp</a><p class="note" style="margin-top:10px">Você vai enviar o pedido para '+esc(p.s||'o profissional')+'. O horário fica garantido quando ele confirmar.</p></div>';
+    if(BK.time!=null&&av[BK.day].indexOf(BK.time)>-1)h+='<div class="card" id="bkCard"><p style="margin-bottom:12px">📅 <b>'+dayLabel(BK.day)+' às '+m2hm(BK.time)+'</b></p><a class="btn wa" id="bkGo" target="_blank" rel="noopener" href="'+bkHref()+'">'+I('message')+'Confirmar pelo WhatsApp</a><p class="note" style="margin-top:10px">Você vai enviar o pedido para '+esc(p.s||'o profissional')+'. O horário fica garantido quando ele confirmar.</p></div>';
   }else h+='<p class="note" style="margin:14px 2px">Os dias em destaque têm horários livres. Toque em um dia.</p>';
   return h+'</div>';
 }
 function bkHref(){
   var p=bookingData();if(!p||p==='bad'||!BK.day||BK.time==null)return '#';
-  var nm=String(($('#bkName')||{}).value||'').trim(),hm=m2hm(BK.time),code=BK.day.replace(/-/g,'')+'-'+hm.replace(':','')+(nm?'-'+encodeURIComponent(nm):'');
-  var txt='Olá! Quero agendar um horário 😊\n📅 '+dayLabel(BK.day)+' às '+hm+(nm?'\n👤 '+nm:'')+'\n\nPara marcar na sua agenda, toque aqui:\n'+location.href.replace(/#.*$/,'')+'#marcar='+code;
+  var txt='Olá! Quero agendar um horário:\n'+dayLabel(BK.day)+' às '+m2hm(BK.time); // só dia e horário (sem emoji: o WhatsApp às vezes mostra "�")
   return 'https://wa.me/'+(p.w||'')+'?text='+encodeURIComponent(txt);
 }
 function handleHash(){
@@ -1994,7 +1995,6 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet()
 document.addEventListener('input',function(e){
   var t=e.target;
   if(t.dataset&&t.dataset.pf&&t.type!=='file'){postInput(t);return}
-  if(t.id==='bkName'){var g=$('#bkGo');if(g){var okN=t.value.trim().length>=2;g.href=bkHref();g.classList.toggle('dis',!okN);if(okN)g.removeAttribute('aria-disabled');else g.setAttribute('aria-disabled','true')}return}
   if(t.closest&&t.closest('#shareForm')){refreshShare();return}
   if((t.name==='date'||t.name==='time')&&t.closest('form[data-form=appt]')){var fa=t.closest('form');delete fa.dataset.force;$('#apptWarn').textContent=apptWarn(fa.elements.date.value,fa.elements.time.value);return}
   if(t.id==='waq'&&ui.wa){ui.wa.q=t.value;renderWaList();return}
@@ -2025,9 +2025,6 @@ document.addEventListener('change',function(e){
     }
     updateComboCalc(f);
   }
-});
-document.addEventListener('click',function(e){
-  var g=e.target.closest('#bkGo');if(g&&g.classList.contains('dis')){e.preventDefault();var n=$('#bkName');if(n){n.focus();toast('Digite seu nome para confirmar')}}
 });
 document.addEventListener('click',function(e){
   var a=e.target.closest('a[data-remind]');if(!a)return;
