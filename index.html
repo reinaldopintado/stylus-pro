@@ -213,6 +213,24 @@ input[type=color]{padding:4px;min-height:50px}
 .thumb{height:44px;max-width:120px;object-fit:contain;background:#000;border-radius:10px;border:1px solid var(--line)}
 @media (min-width:700px){#app{padding-top:32px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* cópia de segurança */
+.cloudbar{display:flex;gap:12px;align-items:center;margin-bottom:14px;background:var(--acc-soft);border:1px solid var(--gold);box-shadow:none;padding:12px 14px}
+.cloudbar .ic{color:var(--gold2);flex:none;display:grid;place-items:center}
+.cloudbar b{display:block;font-size:14px}.cloudbar small{display:block;font-size:12.5px;color:var(--mut)}
+.cloudbar .btn{width:auto;min-height:42px;padding:0 16px;flex:none}
+.bkst{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--green);font-weight:500}
+.bkst.warn{color:var(--red)}
+.bkrem{background:var(--acc-soft);border:1px solid var(--gold);box-shadow:none;margin-bottom:14px}
+.bkrem>b{display:block;margin-bottom:4px}.bkrem .sub{margin-bottom:12px}
+.gdbox{background:var(--card2);border-radius:var(--r-sm);padding:14px}
+.gdbox>b{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.gdbox a.btn{color:var(--txt)}
+.gdbox .note{margin-bottom:12px}
+.gdbox.on{background:var(--green-soft)}
+.bkt{display:block;margin-top:6px}
+.linkbtn{background:none;border:0;color:var(--mut);font:inherit;font-size:14px;text-decoration:underline;padding:10px 4px;min-height:44px;cursor:pointer;width:100%}
+details.adv summary{font-size:14px;color:var(--mut);min-height:40px;display:flex;align-items:center}
 </style>
 </head>
 <body>
@@ -225,6 +243,9 @@ input[type=color]{padding:4px;min-height:50px}
 (function(){
 'use strict';
 var APP_NAME='Stylus Pro';
+// ID do cliente OAuth do Google (tipo "Aplicativo da Web"). Não é segredo. Vazio = cópia no Google Drive desligada.
+var GOOGLE_CLIENT_ID='';
+var GCID=String(window.STYLUS_GCID||GOOGLE_CLIENT_ID||'').trim();
 var KEY='caderninho_v1';
 
 /* ---------- utilidades ---------- */
@@ -264,7 +285,12 @@ function load(){
   return defaults();
 }
 var S=load();S.settings.niche='barbearia';
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var GD={tok:'',exp:0,client:null,cb:null,t:null,busy:false,again:false,meta:false};
+function save(){
+  var sync=!GD.meta&&!!S.settings.gd;if(sync)S.settings.gdPend=Date.now(); // há alterações para guardar no Drive
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(sync&&GCID){gdSched();cloudBar()}
+}
 var ui={view:'home',clientId:null,q:'',filter:'all'};
 function getClient(id){return S.clients.find(function(c){return c.id===id})}
 function byName(a,b){return a.name.localeCompare(b.name,'pt-BR')}
@@ -498,6 +524,7 @@ function viewHome(){
    +'<div><span>Próx. 7 dias</span><b class="gold">'+money(st.soon)+'</b><small>a vencer</small></div>'
    +'<div><span>Recebido no mês</span><b class="green">'+money(st.recv)+'</b><small>até hoje</small></div>'
    +'<div><span>Pacotes ativos</span><b class="gold">'+money(st.mrr)+'<span style="font-size:12px;font-weight:500">/mês</span></b><small>'+st.subsN+' '+plural(st.subsN,'cliente','clientes')+'</small></div></div></section>';
+  h+=backupReminder();
   h+=stepsCard();
   if(!S.clients.length)return h;
   var nRet=dueReturns().filter(function(x){return !x.v.reminded}).length,wd=WEEK[new Date().getDay()][1];
@@ -602,9 +629,14 @@ function viewSettings(){
    +'<label>Aparência<select name="theme">'+opt('light','Claro',s.theme||'light')+opt('dark','Escuro',s.theme||'light')+'</select></label>'
    +'<label>Lembrar o cliente de voltar após<select name="ret">'+[15,21,30,45,60].map(function(n){return opt(String(n),n+' dias',String(s.ret||30))}).join('')+'</select></label>'
    +'<p class="err" role="alert"></p><button class="btn gold" type="submit">Salvar configurações</button></form>';
-  h+='<h2 class="sec">Dados</h2><div class="card stack"><p class="note">Os dados ficam salvos só neste aparelho. Faça backup de vez em quando.</p>'
-   +'<div class="two"><button class="btn ghost" data-act="copybackup">Copiar backup</button><button class="btn ghost" data-act="dlbackup">Baixar backup</button></div>'
-   +'<label style="margin:0">Restaurar backup<textarea id="restore" rows="3" placeholder="Cole aqui o backup copiado"></textarea></label><button class="btn ghost" data-act="restore">Restaurar</button>'
+  h+='<h2 class="sec">Seus dados</h2><div class="card stack">'+bkStatusHtml();
+  if(GCID)h+=s.gd
+    ?'<div class="gdbox on"><b>'+I('sparkles',18)+'Cópia automática ligada</b><p class="note">Tudo o que você faz no app é guardado sozinho na pasta <b>Stylus Pro</b> do seu Google Drive'+(s.gdEmail?' (<b>'+esc(s.gdEmail)+'</b>)':'')+', junto com uma planilha para consultar.</p><div class="two"><button class="btn gold" data-act="gdnow">Guardar agora</button>'+(s.gdFolder?'<a class="btn ghost" href="https://drive.google.com/drive/folders/'+esc(s.gdFolder)+'" target="_blank" rel="noopener">Abrir no Drive</a>':'<button class="btn ghost" data-act="gdrestore">Restaurar do Drive</button>')+'</div><button class="linkbtn" data-act="gdoff">Desligar a cópia automática</button></div>'
+    :'<div class="gdbox"><b>'+I('sparkles',18)+'Cópia automática no Google Drive</b><p class="note">Seus clientes, agenda e pagamentos vão sozinhos para o <b>seu</b> Google Drive, com uma planilha para consultar. Se trocar ou perder o celular, é só entrar com a mesma conta e trazer tudo de volta.</p><button class="btn gold" data-act="gdconnect">Ligar com minha conta Google</button></div>';
+  h+='<b class="bkt">Cópia em arquivo</b><p class="note" style="margin-top:-6px">Salva um arquivo com todos os seus dados. Mande para o seu e-mail, WhatsApp ou Drive.</p>'
+   +'<div class="two"><button class="btn ghost" data-act="dlbackup">Salvar cópia</button><button class="btn ghost" data-act="dlxlsx">Baixar planilha</button></div>'
+   +'<button class="btn ghost" data-act="restoreopen">Trazer meus dados de volta</button>'
+   +'<details class="adv"><summary>Outras opções</summary><div class="stack" style="margin-top:10px"><button class="btn ghost" data-act="copybackup">Copiar cópia como texto</button><label style="margin:0">Restaurar colando o texto<textarea id="restore" rows="3" placeholder="Cole aqui a cópia em texto"></textarea></label><button class="btn ghost" data-act="restore">Restaurar texto colado</button></div></details>'
    +'<div class="divider" style="margin:6px 0"></div>'
    +'<button class="btn ghost" data-act="demo">Carregar clientes de exemplo</button>'
    +((S.clients.some(function(c){return c.demo})||S.services.some(function(x){return x.demo})||S.plans.some(function(x){return x.demo}))?'<button class="btn ghost" data-act="rmdemo">Remover exemplos</button>':'')
@@ -832,12 +864,243 @@ function render(keepScroll){
   ensureCharges();
   var v=ui.view,html=v==='home'?viewHome():v==='agenda'?viewAgenda():v==='clients'?viewClients():v==='client'?viewClient():v==='combos'?viewCombos():v==='posts'?viewPosts():v==='post'?viewPost():viewSettings();
   applyTheme();
-  $('#app').innerHTML=html;
+  $('#app').innerHTML='<div id="cloudbar">'+cloudBarHtml()+'</div>'+html;
   $('#tabs').innerHTML=tabsHtml();
   $('#fab').hidden=!((v==='home'&&S.clients.length)||v==='clients'||v==='client');
   if(v==='post')initPostView();
+  if(GCID&&(v==='settings'||(v==='home'&&!S.settings.gd&&hasRealData())))gdLoad(); // deixa o login do Google pronto antes do toque
   if(!keepScroll)window.scrollTo(0,0);
 }
+
+/* ---------- cópia de segurança: Google Drive, arquivo e planilha ---------- */
+var GD_SCOPE='https://www.googleapis.com/auth/drive.file'; // só enxerga os arquivos que o próprio app criou
+var GD_FOLDER='Stylus Pro',GD_JSON='Stylus Pro - cópia de segurança.json',GD_XLSX='Stylus Pro - planilha.xlsx';
+var DRV='https://www.googleapis.com/drive/v3/files',UPL='https://www.googleapis.com/upload/drive/v3/files';
+var XLSX_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+function gdReady(){return !!(window.google&&google.accounts&&google.accounts.oauth2)}
+function gdLoad(cb){
+  if(!GCID)return;if(gdReady()){if(cb)cb();return}
+  var s=$('#gsi');if(!s){s=document.createElement('script');s.id='gsi';s.src='https://accounts.google.com/gsi/client';s.async=true;document.head.appendChild(s)}
+  if(cb)s.addEventListener('load',function(){cb()});
+}
+function gdTokOk(){return !!GD.tok&&Date.now()<GD.exp}
+function gdAuth(prompt,done){
+  if(!gdReady()){gdLoad();toast('Conectando ao Google… toque de novo em instantes');return}
+  if(!GD.client)GD.client=google.accounts.oauth2.initTokenClient({client_id:GCID,scope:GD_SCOPE,
+    callback:function(r){var cb=GD.cb;GD.cb=null;if(!r||r.error||!r.access_token){if(cb)cb((r&&r.error)||'erro');return}GD.tok=r.access_token;GD.exp=Date.now()+((+r.expires_in||3600)-120)*1000;if(cb)cb(null)},
+    error_callback:function(e){var cb=GD.cb;GD.cb=null;if(cb)cb((e&&e.type)||'erro')}});
+  GD.cb=done;var o={prompt:prompt};if(S.settings.gdEmail)o.hint=S.settings.gdEmail;GD.client.requestAccessToken(o);
+}
+function gdApi(method,url,body,type,raw){
+  var h={Authorization:'Bearer '+GD.tok};if(type)h['Content-Type']=type;
+  return fetch(url,{method:method,headers:h,body:body}).then(function(r){
+    if(r.status===401){GD.tok='';GD.exp=0}
+    if(!r.ok){var e=new Error('http '+r.status);e.status=r.status;throw e}
+    return raw?r.text():r.status===204?null:r.json();
+  });
+}
+function gdFind(q){return gdApi('GET',DRV+'?q='+encodeURIComponent(q+' and trashed=false')+'&fields='+encodeURIComponent('files(id,name,modifiedTime)')+'&orderBy=modifiedTime%20desc&pageSize=5&spaces=drive').then(function(r){return (r&&r.files)||[]})}
+function gdFindBackup(){return gdFind("appProperties has { key='stylus' and value='backup' }")}
+function gdFolder(){
+  var s=S.settings;if(s.gdFolder)return Promise.resolve(s.gdFolder);
+  return gdFind("mimeType='application/vnd.google-apps.folder' and name='"+GD_FOLDER+"'").then(function(f){
+    if(f.length)return f[0].id;
+    return gdApi('POST',DRV+'?fields=id',JSON.stringify({name:GD_FOLDER,mimeType:'application/vnd.google-apps.folder'}),'application/json').then(function(r){return r.id});
+  }).then(function(id){s.gdFolder=id;return id});
+}
+function gdPut(key,name,mime,blob,kind){
+  var s=S.settings;
+  var create=function(){return gdFolder().then(function(fid){
+    var bd='stylus'+Date.now(),meta={name:name,parents:[fid],appProperties:{stylus:kind}};
+    var body=new Blob(['--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+bd+'\r\nContent-Type: '+mime+'\r\n\r\n',blob,'\r\n--'+bd+'--'],{type:'multipart/related; boundary='+bd});
+    return gdApi('POST',UPL+'?uploadType=multipart&fields=id',body,'multipart/related; boundary='+bd);
+  }).then(function(r){s[key]=r.id;return r.id})};
+  if(!s[key])return gdFind("appProperties has { key='stylus' and value='"+kind+"' }").then(function(f){if(f.length){s[key]=f[0].id;return gdPut(key,name,mime,blob,kind)}return create()}); // reaproveita o arquivo que já existe no Drive
+  return gdApi('PATCH',UPL+'/'+s[key]+'?uploadType=media&fields=id',blob,mime).catch(function(e){if(e.status===404){s[key]='';s.gdFolder='';return create()}throw e});
+}
+function metaSave(){GD.meta=true;save();GD.meta=false}
+function gdSched(){clearTimeout(GD.t);GD.t=setTimeout(function(){gdSync(false)},2500)}
+function gdSync(manual){
+  var s=S.settings;if(!GCID||!s.gd)return Promise.resolve(false);
+  if(GD.busy){GD.again=true;return Promise.resolve(false)}
+  if(!gdTokOk()||!navigator.onLine){cloudBar();if(manual&&!navigator.onLine)toast('Sem internet agora. Guardo no Google Drive quando a conexão voltar.');return Promise.resolve(false)}
+  GD.busy=true;cloudBar();var mark=s.gdPend;
+  return gdPut('gdJson',GD_JSON,'application/json',new Blob([JSON.stringify(S)],{type:'application/json'}),'backup')
+    .then(function(){return gdPut('gdXlsx',GD_XLSX,XLSX_MIME,xlsxBlob(),'planilha')})
+    .then(function(){
+      GD.busy=false;if(s.gdPend===mark)s.gdPend=0;s.lastBackup=Date.now();s.lastBackupWhere='drive';metaSave();cloudBar();
+      if(manual)toast('Guardado no Google Drive ✓');
+      if(GD.again){GD.again=false;gdSched()}
+      if(ui.view==='settings'&&!$('#sheetwrap'))render(true);
+      return true;
+    }).catch(function(e){
+      GD.busy=false;GD.again=false;metaSave();cloudBar();
+      toast(e&&e.status===401?'Entre de novo no Google para guardar seus dados':'Não consegui guardar no Google Drive agora. Tento de novo depois.');
+      return false;
+    });
+}
+function gdNow(){
+  if(gdTokOk())return gdSync(true);
+  gdAuth('',function(e){if(e){toast('Não consegui entrar no Google. Tente de novo.');return}gdSync(true)});
+}
+function gdWho(){return gdApi('GET','https://www.googleapis.com/drive/v3/about?fields='+encodeURIComponent('user(emailAddress)')).then(function(r){return (r&&r.user&&r.user.emailAddress)||''}).catch(function(){return ''})}
+function gdConnect(){
+  gdAuth('select_account',function(e){
+    if(e){toast('Conexão com o Google cancelada');return}
+    gdWho().then(function(mail){
+      var s=S.settings;s.gdEmail=mail;
+      return gdFindBackup().then(function(f){
+        if(f.length&&hasRealData()){ui.gdFile=f[0];gdChoose();return}
+        if(f.length){gdBring(f[0]);return}
+        s.gd=1;s.gdPend=Date.now();metaSave();render(true);gdSync(true);
+      });
+    }).catch(function(){toast('Não consegui falar com o Google Drive. Confira a internet.')});
+  });
+}
+function gdChoose(){
+  var f=ui.gdFile;
+  openSheet('Você já tem uma cópia no Google Drive','<p class="sub" style="margin-bottom:14px">Encontrei uma cópia de <b>'+esc(whenTxt(Date.parse(f.modifiedTime)))+'</b> na sua conta. Qual você quer manter?</p><div class="stack"><button class="btn gold" data-act="gdbring">Trazer a cópia do Drive para este celular</button><button class="btn ghost" data-act="gdkeep">Manter os dados deste celular</button></div><p class="note" style="margin-top:12px">Trazer a cópia substitui o que está neste celular. Manter os dados deste celular substitui a cópia do Drive (o Google guarda as versões anteriores por 30 dias).</p>');
+}
+function gdBring(f){
+  gdApi('GET',DRV+'/'+f.id+'?alt=media',null,null,true).then(function(t){
+    var d;try{d=JSON.parse(t)}catch(e){d=null}
+    if(!d||!Array.isArray(d.clients)||!Array.isArray(d.tx)){toast('A cópia do Drive está com problema');return}
+    var mail=S.settings.gdEmail;applyBackup(d);var s=S.settings;s.gd=1;s.gdEmail=mail;s.gdJson=f.id;s.gdPend=0;s.lastBackup=Date.parse(f.modifiedTime)||Date.now();s.lastBackupWhere='drive';metaSave();
+    closeSheet();ui.view='home';render();toast('Seus dados voltaram ✓');
+  }).catch(function(){toast('Não consegui baixar a cópia do Drive. Tente de novo.')});
+}
+function gdRestore(){
+  gdAuth('select_account',function(e){
+    if(e){toast('Conexão com o Google cancelada');return}
+    gdWho().then(function(mail){S.settings.gdEmail=mail;return gdFindBackup()}).then(function(f){
+      if(!f.length){toast('Não achei cópia do '+APP_NAME+' nesta conta Google');return}
+      var go=function(){gdBring(f[0])};
+      if(hasRealData())confirmBox('Trazer a cópia de '+whenTxt(Date.parse(f[0].modifiedTime))+'? Os dados deste celular serão substituídos.','Trazer cópia',go);else go();
+    }).catch(function(){toast('Não consegui falar com o Google Drive. Confira a internet.')});
+  });
+}
+function cloudBarHtml(){
+  var s=S.settings;if(!GCID||!s.gd||!s.gdPend||GD.busy||gdTokOk())return '';
+  return '<div class="card cloudbar" role="status"><span class="ic">'+I('clock',20)+'</span><span class="grow"><b>Alterações ainda não guardadas</b><small>Toque em Guardar para enviar ao seu Google Drive</small></span><button class="btn gold" data-act="gdnow">Guardar</button></div>';
+}
+function cloudBar(){var el=$('#cloudbar');if(el)el.innerHTML=cloudBarHtml()}
+function hasRealData(){return S.clients.some(function(c){return !c.demo})||S.tx.some(function(t){return !t.demo})||(S.appts||[]).some(function(a){return !a.demo})}
+function whenTxt(ts){
+  if(!ts||!isFinite(ts))return 'data desconhecida';
+  var d=new Date(ts),iso=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),hm=pad(d.getHours())+':'+pad(d.getMinutes()),n=diffDays(todayISO(),iso);
+  return n<=0?'hoje às '+hm:n===1?'ontem às '+hm:n<30?'há '+n+' dias':'em '+fmtDateFull(iso);
+}
+function bkStale(){var t=S.settings.lastBackup;return !t||Date.now()-t>7*864e5}
+function bkStatusHtml(){
+  var s=S.settings,t=s.lastBackup;
+  if(!t)return '<p class="bkst warn">'+I('clock',18)+'Você ainda não guardou nenhuma cópia dos seus dados.</p>';
+  return '<p class="bkst'+(bkStale()?' warn':'')+'">'+I('clock',18)+'Última cópia: '+whenTxt(t)+(s.lastBackupWhere==='drive'?' no Google Drive':'')+'</p>';
+}
+function backupReminder(){
+  var s=S.settings;if(!hasRealData())return '';
+  if(s.gd){return ''}
+  if(!bkStale())return '';
+  return '<div class="card bkrem"><b>Guarde uma cópia dos seus dados</b><p class="sub">Se o celular quebrar, for trocado ou o app for apagado, a cópia traz tudo de volta.</p>'+(GCID?'<button class="btn gold" data-act="gdconnect">Guardar sozinho no Google Drive</button>':'<button class="btn gold" data-act="dlbackup">Salvar uma cópia agora</button>')+'</div>';
+}
+function markBackup(where){var s=S.settings;s.lastBackup=Date.now();s.lastBackupWhere=where;metaSave()}
+function backupFileName(){return 'stylus-pro-copia-'+todayISO()+'.json'}
+function saveBackupFile(){
+  var txt=JSON.stringify(S),blob=new Blob([txt],{type:'application/json'}),name=backupFileName(),file=null;
+  try{file=new File([blob],name,{type:'application/json'})}catch(e){}
+  var inFrame=false;try{inFrame=window.top!==window.self}catch(e){inFrame=true}
+  var dl=function(){downloadBlob(blob,name);markBackup('arquivo');toast('Cópia salva em Downloads ✓ Mande para seu e-mail ou Drive');if(ui.view==='settings')render(true)};
+  if(file&&!inFrame&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:'Cópia do '+APP_NAME}).then(function(){markBackup('arquivo');toast('Cópia enviada ✓');if(ui.view==='settings')render(true)}).catch(function(e){if(!e||e.name!=='AbortError')dl()});
+  }else dl();
+}
+function downloadBlob(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)}
+function applyBackup(d){var b=defaults();S={v:1,settings:Object.assign(b.settings,d.settings||{}),clients:d.clients,tx:d.tx,services:d.services||[],combos:d.combos||[],plans:d.plans||[],appts:d.appts||[],blocks:d.blocks||[]};S.settings.niche='barbearia'}
+function restoreText(t){
+  var d;try{d=JSON.parse(String(t||'').trim())}catch(e){d=null}
+  if(!d||!Array.isArray(d.clients)||!Array.isArray(d.tx)){toast('Esse arquivo não é uma cópia do '+APP_NAME);return}
+  var keep={gd:S.settings.gd,gdEmail:S.settings.gdEmail,gdJson:S.settings.gdJson,gdXlsx:S.settings.gdXlsx,gdFolder:S.settings.gdFolder};
+  var n=d.clients.length;
+  confirmBox('Trazer a cópia com '+n+' '+plural(n,'cliente','clientes')+'? Os dados atuais deste celular serão substituídos.','Restaurar',function(){
+    applyBackup(d);Object.assign(S.settings,keep);save();ui.view='home';render();toast('Cópia restaurada ✓');
+  });
+}
+function sheetRestore(){
+  gdLoad();
+  openSheet('Trazer meus dados de volta','<p class="sub" style="margin-bottom:14px">Escolha de onde vem a sua cópia.</p><div class="stack">'
+    +(GCID?'<button class="btn gold" data-act="gdrestore">Do meu Google Drive</button>':'')
+    +'<label class="btn ghost" style="cursor:pointer">De um arquivo de cópia<input type="file" id="restoreFile" accept=".json,application/json,text/plain" hidden></label></div>'
+    +'<p class="note" style="margin-top:12px">O arquivo de cópia tem um nome como <b>stylus-pro-copia-'+todayISO()+'.json</b>.</p>');
+}
+
+/* planilha .xlsx feita no próprio aparelho (abre no Excel e no Google Planilhas) */
+var CRC_T=null;
+function crc32(u){if(!CRC_T){CRC_T=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CRC_T[n]=c>>>0}}var x=0xFFFFFFFF;for(var i=0;i<u.length;i++)x=CRC_T[(x^u[i])&255]^(x>>>8);return (x^0xFFFFFFFF)>>>0}
+function zipStore(files){
+  var enc=new TextEncoder(),parts=[],cen=[],off=0,dt=new Date(),tm=(dt.getHours()<<11)|(dt.getMinutes()<<5)|(dt.getSeconds()>>1),dd=((dt.getFullYear()-1980)<<9)|((dt.getMonth()+1)<<5)|dt.getDate();
+  files.forEach(function(f){
+    var nm=enc.encode(f.name),data=enc.encode(f.data),crc=crc32(data),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,tm,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),nm,data);
+    var c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,tm,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint16(30,0,true);c.setUint16(32,0,true);c.setUint16(34,0,true);c.setUint16(36,0,true);c.setUint32(38,0,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+data.length;
+  });
+  var csz=cen.reduce(function(a,p){return a+p.length},0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csz,true);e.setUint32(16,off,true);
+  return new Blob(parts.concat(cen,[new Uint8Array(e.buffer)]),{type:XLSX_MIME});
+}
+function xesc(s){return String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function xcol(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+function xsheet(head,rows,widths){
+  var x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'
+    +widths.map(function(w,i){return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>'}).join('')+'</cols><sheetData>';
+  [head].concat(rows).forEach(function(r,ri){
+    x+='<row r="'+(ri+1)+'">'+r.map(function(v,ci){
+      var ref=xcol(ci)+(ri+1);
+      if(ri===0)return '<c r="'+ref+'" t="inlineStr" s="1"><is><t>'+xesc(v)+'</t></is></c>';
+      if(v&&typeof v==='object'&&'money' in v)return '<c r="'+ref+'" s="2"><v>'+(v.money/100).toFixed(2)+'</v></c>';
+      if(typeof v==='number')return '<c r="'+ref+'"><v>'+v+'</v></c>';
+      return '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xesc(v)+'</t></is></c>';
+    }).join('')+'</row>';
+  });
+  return x+'</sheetData></worksheet>';
+}
+function sheetData(){
+  var M=function(c){return {money:c||0}},F=function(iso){return iso?fmtDateFull(iso):''};
+  var cl=S.clients.slice().sort(byName).map(function(c){
+    var i=clientInfo(c),pl=clientPlan(c),v=visitsOf(c);
+    var sit=i.overdue>0?'Vencido há '+i.late+' '+plural(i.late,'dia','dias'):i.balance>0?'Vence '+fmtDate(i.next):'Em dia';
+    return [c.name,c.phone?phoneFmt(c.phone):'',pl?pl.name:'Avulso',sit,M(i.balance),F(lastVisit(c)),v.length,F(c.created),c.note||''];
+  });
+  var ag=(S.appts||[]).slice().sort(function(a,b){return (a.date+a.time).localeCompare(b.date+b.time)}).map(function(a){
+    return [F(a.date),WDL[parseISO(a.date).getDay()],a.time,apptName(a),a.svc||'',a.status==='cancel'?'Cancelado':a.date<todayISO()?'Realizado':'Marcado'];
+  });
+  var fi=S.tx.slice().sort(function(a,b){return (a.date||'').localeCompare(b.date||'')||a.ts-b.ts}).map(function(t){
+    var c=getClient(t.clientId);
+    return [F(t.date),c?c.name:'',t.type==='pay'?'Recebido':'Cobrança',t.desc||'',M(t.amount),t.type==='debt'?F(t.due):''];
+  });
+  var it=[];
+  S.services.slice().sort(byName).forEach(function(x){it.push(['Serviço',x.name,M(x.price),''])});
+  (S.plans||[]).forEach(function(p){it.push(['Pacote mensal',p.name,M(p.price),(p.perMonth?p.perMonth+' por mês':'Ilimitado')+' · '+planServices(p).map(function(x){return x.name}).join(', ')])});
+  (S.combos||[]).forEach(function(cb){it.push(['Combo',cb.name,M(cb.price),comboServices(cb).map(function(x){return x.name}).join(', ')+(cb.until?' · até '+fmtDateFull(cb.until):'')])});
+  return [
+    {n:'Clientes',h:['Nome','WhatsApp','Pacote','Situação','Em aberto (R$)','Último atendimento','Atendimentos','Cliente desde','Observações'],r:cl,w:[28,18,22,20,16,18,14,15,34]},
+    {n:'Agenda',h:['Data','Dia','Hora','Cliente','Serviço','Situação'],r:ag,w:[13,10,8,28,26,12]},
+    {n:'Financeiro',h:['Data','Cliente','Tipo','Descrição','Valor (R$)','Vencimento'],r:fi,w:[13,28,12,36,14,13]},
+    {n:'Serviços e pacotes',h:['Tipo','Nome','Preço (R$)','Detalhes'],r:it,w:[16,30,13,50]}
+  ];
+}
+function xlsxBlob(){
+  var sh=sheetData(),f=[];
+  f.push({name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sh.map(function(s,i){return '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'}).join('')+'</Types>'});
+  f.push({name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'});
+  f.push({name:'xl/workbook.xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sh.map(function(s,i){return '<sheet name="'+xesc(s.n)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>'}).join('')+'</sheets></workbook>'});
+  f.push({name:'xl/_rels/workbook.xml.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sh.map(function(s,i){return '<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>'}).join('')+'<Relationship Id="rId'+(sh.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'});
+  f.push({name:'xl/styles.xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;R$&quot;\\ #,##0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3E7C6"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'});
+  sh.forEach(function(s,i){f.push({name:'xl/worksheets/sheet'+(i+1)+'.xml',data:xsheet(s.h,s.r,s.w)})});
+  return zipStore(f);
+}
+function saveXlsx(){downloadBlob(xlsxBlob(),'stylus-pro-planilha-'+todayISO()+'.xlsx');toast('Planilha salva em Downloads ✓')}
 
 /* ---------- folhas (modais) ---------- */
 function openSheet(title,body){
@@ -1973,14 +2236,17 @@ var A={
   demo:function(){loadDemo();ui.view='home';render();toast('Exemplos carregados')},
   rmdemo:function(){var ids=S.clients.filter(function(c){return c.demo}).map(function(c){return c.id});S.clients=S.clients.filter(function(c){return !c.demo});S.tx=S.tx.filter(function(t){return ids.indexOf(t.clientId)<0});S.services=S.services.filter(function(x){return !x.demo});S.combos=S.combos.filter(function(x){return !x.demo});if(S.settings.agWaDemo){S.settings.agWa='';delete S.settings.agWaDemo}S.plans=S.plans.filter(function(x){return !x.demo});S.appts=(S.appts||[]).filter(function(a){return ids.indexOf(a.clientId)<0});pruneCombos();save();render(true);toast('Exemplos removidos')},
   wipe:function(){confirmBox('Apagar TODOS os clientes, lançamentos e configurações deste aparelho?','Apagar tudo',function(){S=defaults();save();ui.view='home';render();toast('Dados apagados')})},
-  copybackup:function(){copyText(JSON.stringify(S)).then(function(ok){toast(ok?'Backup copiado ✓ Cole em um lugar seguro':'Não consegui copiar o backup.')})},
-  dlbackup:function(){try{var b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='stylus-pro-backup-'+todayISO()+'.json';document.body.appendChild(a);a.click();a.remove();toast('Backup baixado')}catch(e){toast('Não foi possível baixar. Use “Copiar backup”.')}},
-  restore:function(){
-    var t=$('#restore').value.trim();if(!t){toast('Cole o backup na caixa acima');return}
-    try{var d=JSON.parse(t);if(!Array.isArray(d.clients)||!Array.isArray(d.tx))throw 0;
-      confirmBox('Substituir todos os dados atuais pelo backup?','Restaurar',function(){var b=defaults();S={v:1,settings:Object.assign(b.settings,d.settings||{}),clients:d.clients,tx:d.tx,services:d.services||[],combos:d.combos||[],plans:d.plans||[],appts:d.appts||[],blocks:d.blocks||[]};save();ui.view='home';render();toast('Backup restaurado ✓')})
-    }catch(e){toast('Backup inválido')}
-  },
+  copybackup:function(){copyText(JSON.stringify(S)).then(function(ok){if(ok)markBackup('texto');toast(ok?'Cópia copiada ✓ Cole em um lugar seguro':'Não consegui copiar o backup.')})},
+  dlbackup:function(){saveBackupFile()},
+  dlxlsx:function(){saveXlsx()},
+  gdconnect:function(){gdConnect()},
+  gdnow:function(){gdNow()},
+  gdrestore:function(){closeSheet();gdRestore()},
+  gdbring:function(){gdBring(ui.gdFile)},
+  gdkeep:function(){var s=S.settings;s.gd=1;s.gdPend=Date.now();metaSave();closeSheet();render(true);gdSync(true)},
+  gdoff:function(){confirmBox('Desligar a cópia automática? O que já está no seu Google Drive continua lá.','Desligar',function(){var s=S.settings;try{if(GD.tok&&gdReady())google.accounts.oauth2.revoke(GD.tok,function(){})}catch(e){}GD.tok='';GD.exp=0;s.gd=0;s.gdPend=0;metaSave();closeSheet();render(true);toast('Cópia automática desligada')})},
+  restoreopen:function(){sheetRestore()},
+  restore:function(){var t=$('#restore').value.trim();if(!t){toast('Cole a cópia na caixa acima');return}restoreText(t)},
   install:function(){if(!deferredPrompt)return;deferredPrompt.prompt();deferredPrompt=null;render(true)},
   welcome:function(el){
     var f=el.closest('form'),fd=new FormData(f);S.settings.shop=String(fd.get('shop')||'').trim();S.settings.owner=String(fd.get('owner')||'').trim();save();closeSheet();render();
@@ -2009,6 +2275,7 @@ document.addEventListener('input',function(e){
 });
 document.addEventListener('change',function(e){
   var t0=e.target;if(t0.dataset&&t0.dataset.pf&&t0.type==='file'){postFile(t0);return}
+  if(t0.id==='restoreFile'&&t0.files&&t0.files[0]){var fr=new FileReader();fr.onload=function(){closeSheet();restoreText(fr.result)};fr.onerror=function(){toast('Não consegui abrir esse arquivo')};fr.readAsText(t0.files[0]);return}
   var t=e.target,f=t.closest('form');if(!f)return;
   if(t.name==='msg')return;
   if(f.id==='chargeForm'){refreshCharge(true)}
@@ -2180,10 +2447,13 @@ var deferredPrompt=null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredPrompt=e;if(ui.view==='settings')render(true)});
 try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
 
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+if(GCID&&S.settings.gd)gdLoad();
+window.addEventListener('online',function(){if(S.settings.gd&&S.settings.gdPend)gdSync(false)});
 window.addEventListener('hashchange',function(){closeSheet();if(!handleHash()){BK={day:null,time:null,month:null};render()}});
 render();
 if(!bookingData()&&!handleHash()&&!S.settings.shop&&!S.clients.length){
-  openSheet('Bem-vindo ao '+APP_NAME,'<form novalidate data-form="welcome"><p class="sub" style="margin-bottom:12px">Agenda, clientes, pacotes mensais, lembretes de retorno, combos e posts para a sua barbearia. Vamos começar:</p><label>Nome da barbearia<input name="shop" maxlength="40" placeholder="Ex.: Barbearia do Zé" autocomplete="off"></label><label>Seu nome<input name="owner" maxlength="40" placeholder="Ex.: José" autocomplete="off"></label><div class="stack"><button class="btn gold" type="button" data-act="welcome">Começar</button></div></form>');
+  openSheet('Bem-vindo ao '+APP_NAME,'<form novalidate data-form="welcome"><p class="sub" style="margin-bottom:12px">Agenda, clientes, pacotes mensais, lembretes de retorno, combos e posts para a sua barbearia. Vamos começar:</p><label>Nome da barbearia<input name="shop" maxlength="40" placeholder="Ex.: Barbearia do Zé" autocomplete="off"></label><label>Seu nome<input name="owner" maxlength="40" placeholder="Ex.: José" autocomplete="off"></label><div class="stack"><button class="btn gold" type="button" data-act="welcome">Começar</button><button class="linkbtn" type="button" data-act="restoreopen">Já usa o '+APP_NAME+'? Trazer meus dados</button></div></form>');
 }
 })();
 </script>
