@@ -1,0 +1,14 @@
+{
+  "name": "stylus-pro-testes",
+  "private": true,
+  "description": "Testes automáticos do Stylus Pro (regras de negócio e uso no celular)",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node unit.js && node e2e.js",
+    "unit": "node unit.js",
+    "e2e": "node e2e.js"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}
