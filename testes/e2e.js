@@ -443,6 +443,52 @@ async function step(name, fn) { console.log('> ' + name); try { await fn(); } ca
       await overflow('post ' + ty);
       if (ty === 'pacote' || ty === 'tabela' || ty === 'antesdepois') await shot('16-post-' + ty);
     }
+    // botão "Outra arte": troca só a arte; "Outra versão" troca legenda e arte
+    const marca = () => page.evaluate(() => { const c = document.querySelector('#pc'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0, nz = 0; for (let i = 0; i < d.length; i += 4 * 97) { s = (s * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) % 1000000007; if (d[i] + d[i + 1] + d[i + 2] > 30) nz++; } return { s, nz }; });
+    await tab('Posts');
+    await page.locator('.tcard[data-id="pacote"]').click();
+    await page.waitForTimeout(300);
+    const artNome = async () => (await page.locator('#artName').textContent()).replace('·', '').trim();
+    const LAYS = { 'Clássica': 'centro', 'Elegante': 'centro', 'Ondas': 'lateral', 'Diagonal': 'cartaz', 'Pontilhada': 'lateral', 'Raios de sol': 'centro', 'Faixas': 'cartaz', 'Losangos': 'lateral' };
+    ok((await artNome()) === 'Clássica', 'arte começa na Clássica', await artNome());
+    const capArte = await page.locator('textarea[data-pf=cap]').inputValue();
+    const vistos = new Set([(await marca()).s]), nomesArte = [await artNome()];
+    for (let i = 0; i < 7; i++) {
+      await page.getByRole('button', { name: /Outra arte/ }).click();
+      await page.waitForTimeout(200);
+      const nm = await artNome(), mk = await marca();
+      nomesArte.push(nm); vistos.add(mk.s);
+      ok(mk.nz > 10, 'arte desenhada: ' + nm, mk);
+      ok((await page.locator(`input[data-pf=layout][value="${LAYS[nm]}"]`).isChecked()), 'modelo acompanha a arte: ' + nm, LAYS[nm]);
+    }
+    ok(new Set(nomesArte).size === 8 && vistos.size === 8, '8 artes diferentes', { nomesArte, distintas: vistos.size });
+    ok((await page.locator('textarea[data-pf=cap]').inputValue()) === capArte, '"Outra arte" não muda a legenda');
+    ok((await toastTxt()).includes('Arte 8 de 8'), 'aviso mostra qual arte', await toastTxt());
+    await page.getByRole('button', { name: /Outra arte/ }).click();
+    await page.waitForTimeout(150);
+    ok((await artNome()) === 'Clássica', 'depois da 8ª volta para a primeira');
+    const mk0 = await marca();
+    await page.getByRole('button', { name: 'Outra versão' }).click();
+    await page.waitForTimeout(200);
+    ok((await page.locator('textarea[data-pf=cap]').inputValue()) !== capArte && (await artNome()) === 'Elegante' && (await marca()).s !== mk0.s, '"Outra versão" troca legenda e arte');
+    // a arte escolhida vale para o próximo post; todos os tipos desenham em todas as artes
+    await tab('Posts');
+    await page.locator('.tcard[data-id="combo"]').click();
+    await page.waitForTimeout(250);
+    ok((await artNome()) === 'Elegante', 'próximo post abre com a última arte usada', await artNome());
+    const ruinsArte = [];
+    for (const ty of types) {
+      await tab('Posts');
+      await page.locator(`.tcard[data-id="${ty}"]`).click();
+      await page.waitForTimeout(150);
+      for (let i = 0; i < 8; i++) {
+        const mk = await marca();
+        if (mk.nz <= 10) ruinsArte.push(ty + '/' + (await artNome()));
+        await page.getByRole('button', { name: /Outra arte/ }).click();
+        await page.waitForTimeout(60);
+      }
+    }
+    ok(ruinsArte.length === 0, 'as 8 artes desenham nos 12 tipos de post', ruinsArte);
     // formatos e estilo
     await page.locator('label.pill', { hasText: 'Story 9:16' }).click(); await page.waitForTimeout(300);
     ok((await page.evaluate(() => document.querySelector('#pc').height)) === 1920, 'formato story');
