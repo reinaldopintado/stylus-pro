@@ -3,7 +3,8 @@ const { chromium } = require('playwright-core');
 const path = require('path');
 const { iniciar, ROOT } = require('./servidor');
 const PORTA = +process.env.PORTA || 8765;
-const BASE = `http://127.0.0.1:${PORTA}/`;
+const ALVO = process.env.URL ? process.env.URL.replace(/\/?$/, '/') : ''; // URL=https://... testa o site publicado
+const BASE = ALVO || `http://127.0.0.1:${PORTA}/`;
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const SHOTS = path.join(__dirname, 'capturas') + path.sep;
 require('fs').mkdirSync(SHOTS, { recursive: true });
@@ -13,7 +14,8 @@ function ok(c, n, x) { if (c) pass++; else { fail++; fails.push(n + (x !== undef
 async function step(name, fn) { console.log('> ' + name); try { await fn(); } catch (e) { fail++; fails.push('[' + name + '] exceção: ' + e.message.split('\n').slice(0,3).join(' | ')); try { await page.screenshot({ path: SHOTS + 'ERRO-' + name.split(' ')[0] + '.png' }); } catch (_) {} try { await page.keyboard.press('Escape'); } catch (_) {} } }
 
 (async () => {
-  const srv = await iniciar(PORTA);
+  const srv = ALVO ? null : await iniciar(PORTA);
+  console.log('Testando: ' + BASE);
   const browser = await chromium.launch({ executablePath: CHROME });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Campo_Grande', permissions: ['clipboard-read', 'clipboard-write'] });
   const wa = [];
@@ -542,6 +544,6 @@ async function step(name, fn) { console.log('> ' + name); try { await fn(); } ca
   fails.forEach(f => console.log('  ✗ ' + f));
   notes.forEach(n => console.log('  • ' + n));
   await browser.close();
-  srv.close();
+  if (srv) srv.close();
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -4,12 +4,10 @@ const fs = require('fs');
 const path = require('path');
 const { iniciar, ROOT } = require('./servidor');
 const PORTA = +process.env.PORTA || 8765;
-const BASE = `http://127.0.0.1:${PORTA}/`;
+const ALVO = process.env.URL ? process.env.URL.replace(/\/?$/, '/') : ''; // URL=https://... testa o site publicado
+const BASE = ALVO || `http://127.0.0.1:${PORTA}/`;
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const SRC = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const EXPOSE = `window.__T={parseMoney,waNumber,phoneFmt,pixPayload,crc16,pixKeyNorm,parseReq,packBook,unpackBook,slotsPayload,bookAvail,clientDebts,clientInfo,ensureCharges,buildMsg,first,initials,addDays,diffDays,freeSlots,daySlots,usage,retDaysFor,visitInfo,makeCaption,waMsg,parseRows,b64e,b64d,monShift,nextPeriod,todayISO,money,stats,dueReturns,bookingData,getS:function(){return S},setS:function(x){S=x},defaults,loadDemo,save,suggestedCatalog};\n})();\n</script>`;
-const HTML = SRC.replace(/\}\)\(\);\s*<\/script>/, EXPOSE);
-if (HTML === SRC) throw new Error('gancho não inserido');
 
 let pass = 0, fail = 0; const fails = [];
 function ok(cond, name, extra) { if (cond) pass++; else { fail++; fails.push(name + (extra !== undefined ? ' → ' + JSON.stringify(extra) : '')); } }
@@ -19,7 +17,11 @@ function crcRef(s) { let c = 0xffff; for (const ch of Buffer.from(s, 'utf8')) { 
 function parseTLV(s) { const o = {}; let i = 0; while (i < s.length) { const id = s.slice(i, i + 2), len = +s.slice(i + 2, i + 4); if (!/^\d\d$/.test(s.slice(i + 2, i + 4))) throw new Error('len inválido em ' + i); o[id] = s.slice(i + 4, i + 4 + len); i += 4 + len; } if (i !== s.length) throw new Error('TLV sobrando'); return o; }
 
 (async () => {
-  const srv = await iniciar(PORTA);
+  const SRC = ALVO ? await (await fetch(BASE + 'index.html', { cache: 'no-store' })).text() : fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const HTML = SRC.replace(/\}\)\(\);\s*<\/script>/, EXPOSE);
+  if (HTML === SRC) throw new Error('gancho não inserido');
+  const srv = ALVO ? null : await iniciar(PORTA);
+  console.log('Testando: ' + BASE);
   const browser = await chromium.launch({ executablePath: CHROME });
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
@@ -201,6 +203,6 @@ function parseTLV(s) { const o = {}; let i = 0; while (i < s.length) { const id 
   console.log(`\nUNIT: ${pass} ok, ${fail} falhas`);
   fails.forEach(f => console.log('  ✗ ' + f));
   await browser.close();
-  srv.close();
+  if (srv) srv.close();
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
