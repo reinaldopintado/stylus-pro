@@ -85,6 +85,7 @@ const loginFalso = () => {
   const novo = async (comGoogle, D) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Campo_Grande', acceptDownloads: true });
     if (comGoogle) { await ctx.addInitScript(loginFalso); await ctx.route('https://www.googleapis.com/**', D.handler); }
+    else await ctx.addInitScript(() => { window.STYLUS_GCID = ' '; }); // simula app sem chave do Google
     await ctx.route(/accounts\.google\.com/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
     const page = await ctx.newPage(); const errs = [];
     page.on('pageerror', e => errs.push(e.message));

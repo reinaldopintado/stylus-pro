@@ -133,6 +133,22 @@ async function primeiroAcesso(page) {
     await a.close(); await b.close();
   });
 
+  await step('5 cópia no Google Drive pronta', async () => {
+    const ctx = await browser.newContext({ locale: 'pt-BR' }); const page = await ctx.newPage();
+    const html = await (await page.request.get(BASE)).text();
+    const id = (html.match(/GOOGLE_CLIENT_ID='([^']*)'/) || [])[1] || '';
+    ok(/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(id), 'app já vem com a chave do Google (cópia automática disponível)', id);
+    const pr = await page.request.get(new URL('privacidade.html', BASE).href);
+    ok(pr.ok(), 'Política de Privacidade publicada (exigida pelo Google)', pr.status());
+    const txt = pr.ok() ? await pr.text() : '';
+    ok(txt.includes('drive.file') && txt.includes('Uso Limitado'), 'política explica o acesso ao Drive e o uso limitado');
+    await primeiroAcesso(page);
+    await page.locator('#tabs button', { hasText: 'Painel' }).click();
+    await page.getByRole('button', { name: 'Configurações' }).first().click();
+    ok(await page.locator('.gdbox a[href="privacidade.html"]').count() === 1, 'Configurações mostram o link da política ao lado do botão do Google');
+    await ctx.close();
+  });
+
   console.log(`\nENTREGA: ${pass} ok, ${fail} falhas`);
   fails.forEach(f => console.log('  ✗ ' + f));
   notes.forEach(n => console.log('  • ' + n));
