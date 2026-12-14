@@ -26,7 +26,7 @@ jobs:
       - name: Separar os arquivos do app
         run: |
           mkdir _site
-          cp index.html manifest.json sw.js icon-192.png icon-512.png _site/
+          cp index.html privacidade.html manifest.json sw.js icon-192.png icon-512.png _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

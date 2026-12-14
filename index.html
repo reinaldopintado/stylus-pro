@@ -229,6 +229,7 @@ input[type=color]{padding:4px;min-height:50px}
 .gdbox .note{margin-bottom:12px}
 .gdbox.on{background:var(--green-soft)}
 .bkt{display:block;margin-top:6px}
+a.linkbtn{display:block;text-align:center;box-sizing:border-box;line-height:24px}
 .linkbtn{background:none;border:0;color:var(--mut);font:inherit;font-size:14px;text-decoration:underline;padding:10px 4px;min-height:44px;cursor:pointer;width:100%}
 details.adv summary{font-size:14px;color:var(--mut);min-height:40px;display:flex;align-items:center}
 </style>
@@ -632,7 +633,7 @@ function viewSettings(){
   h+='<h2 class="sec">Seus dados</h2><div class="card stack">'+bkStatusHtml();
   if(GCID)h+=s.gd
     ?'<div class="gdbox on"><b>'+I('sparkles',18)+'Cópia automática ligada</b><p class="note">Tudo o que você faz no app é guardado sozinho na pasta <b>Stylus Pro</b> do seu Google Drive'+(s.gdEmail?' (<b>'+esc(s.gdEmail)+'</b>)':'')+', junto com uma planilha para consultar.</p><div class="two"><button class="btn gold" data-act="gdnow">Guardar agora</button>'+(s.gdFolder?'<a class="btn ghost" href="https://drive.google.com/drive/folders/'+esc(s.gdFolder)+'" target="_blank" rel="noopener">Abrir no Drive</a>':'<button class="btn ghost" data-act="gdrestore">Restaurar do Drive</button>')+'</div><button class="linkbtn" data-act="gdoff">Desligar a cópia automática</button></div>'
-    :'<div class="gdbox"><b>'+I('sparkles',18)+'Cópia automática no Google Drive</b><p class="note">Seus clientes, agenda e pagamentos vão sozinhos para o <b>seu</b> Google Drive, com uma planilha para consultar. Se trocar ou perder o celular, é só entrar com a mesma conta e trazer tudo de volta.</p><button class="btn gold" data-act="gdconnect">Ligar com minha conta Google</button></div>';
+    :'<div class="gdbox"><b>'+I('sparkles',18)+'Cópia automática no Google Drive</b><p class="note">Seus clientes, agenda e pagamentos vão sozinhos para o <b>seu</b> Google Drive, com uma planilha para consultar. Se trocar ou perder o celular, é só entrar com a mesma conta e trazer tudo de volta.</p><button class="btn gold" data-act="gdconnect">Ligar com minha conta Google</button><a class="linkbtn" href="privacidade.html" target="_blank" rel="noopener">Como seus dados ficam protegidos</a></div>';
   h+='<b class="bkt">Cópia em arquivo</b><p class="note" style="margin-top:-6px">Salva um arquivo com todos os seus dados. Mande para o seu e-mail, WhatsApp ou Drive.</p>'
    +'<div class="two"><button class="btn ghost" data-act="dlbackup">Salvar cópia</button><button class="btn ghost" data-act="dlxlsx">Baixar planilha</button></div>'
    +'<button class="btn ghost" data-act="restoreopen">Trazer meus dados de volta</button>'
