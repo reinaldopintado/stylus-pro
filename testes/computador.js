@@ -129,6 +129,20 @@ async function step(name, fn) { console.log('> ' + name); try { await fn(); } ca
     await p.context().close();
   });
 
+  await step('mensagens do WhatsApp com emoji', async () => {
+    // no computador o link curto (wa.me) estraga os emojis; no celular ele abre direto no aplicativo
+    for (const [nome, w, h, extra, ini] of [['computador', 1366, 768, {}, 'https://api.whatsapp.com/send?phone=55'], ['janela estreita', 700, 700, {}, 'https://api.whatsapp.com/send?phone=55'], ['celular', 390, 844, { isMobile: true, hasTouch: true }, 'https://wa.me/55']]) {
+      const p = await abrir(w, h, extra);
+      await p.locator('input[name=shop]').fill('Barbearia Teste'); await p.getByRole('button', { name: 'Começar' }).click(); await exemplos(p);
+      const l = [];
+      for (const tela of ['Painel', 'Agenda', 'Clientes', 'Pacotes']) { await menu(p, tela); l.push(...await p.locator('a[href*="text="]').evaluateAll(e => e.map(x => x.href))); }
+      ok(l.length > 2 && l.every(u => u.startsWith(ini)), nome + ': endereço certo do WhatsApp', [l.length, l.filter(u => !u.startsWith(ini))[0]]);
+      const t = l.map(u => new URL(u).searchParams.get('text') || '');
+      ok(t.every(x => x && !x.includes('\uFFFD')) && t.some(x => /\p{Extended_Pictographic}/u.test(x)), nome + ': mensagem inteira e com emoji', t[0]);
+      await p.context().close();
+    }
+  });
+
   await step('celular continua igual', async () => {
     for (const [nome, w, h] of [['em pé', 390, 844], ['deitado', 932, 430]]) {
       const p = await abrir(w, h, { isMobile: true, hasTouch: true });

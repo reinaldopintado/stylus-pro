@@ -466,7 +466,12 @@ function visitInfo(c){var lv=lastVisit(c),d=lv?diffDays(todayISO(),lv):null;retu
 function addVisit(c,iso){c.visits=visitsOf(c).filter(function(x){return x!==iso});c.visits.push(iso);c.visits.sort();if(c.visits.length>60)c.visits=c.visits.slice(-60)}
 function dueReturns(){return S.clients.map(function(c){return {c:c,v:visitInfo(c)}}).filter(function(x){return x.v.due}).sort(function(a,b){return (!!a.v.reminded)-(!!b.v.reminded)||b.v.days-a.v.days})}
 function agoTxt(d){return d===0?'hoje':d===1?'ontem':'há '+d+' dias'}
-function waLink(c,text){var n=waNumber(c.phone);return n?'https://wa.me/'+n+'?text='+encodeURIComponent(text):''}
+// no computador, o link curto (wa.me) troca os emojis por "�"; o endereço completo mantém
+function waUrl(n,text){
+  var pc=!!window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches,t=encodeURIComponent(text);
+  return pc?'https://api.whatsapp.com/send?'+(n?'phone='+n+'&':'')+'text='+t:'https://wa.me/'+(n||'')+'?text='+t;
+}
+function waLink(c,text){var n=waNumber(c.phone);return n?waUrl(n,text):''}
 function helloMsg(c){var shop=S.settings.shop;return 'Olá, '+(first(c.name)||c.name)+'! Tudo bem? 😊'+(shop?'\n— '+shop:'')}
 function returnMsg(c,v){
   v=v||visitInfo(c);var N=NI(),shop=S.settings.shop;
@@ -741,7 +746,7 @@ function viewSettings(){
    +((S.clients.some(function(c){return c.demo})||S.services.some(function(x){return x.demo})||S.plans.some(function(x){return x.demo}))?'<button class="btn ghost" data-act="rmdemo">Remover exemplos</button>':'')
    +'<button class="btn ghost danger" data-act="wipe">Apagar todos os dados</button></div>';
   if(deferredPrompt)h+='<button class="btn gold" data-act="install" style="margin-top:14px">Instalar app no '+dev()+'</button>';
-  h+='<p class="note" style="text-align:center;margin-top:18px">'+APP_NAME+' · v2.5 · Barbearias<br>por Reinaldo Pintado @reinaldojun1or<br>'+(isPC()?'Dica: no Chrome ou no Edge, instale o app para abrir direto da área de trabalho.':'Dica: no iPhone, use Compartilhar → Adicionar à Tela de Início.')+'</p>';
+  h+='<p class="note" style="text-align:center;margin-top:18px">'+APP_NAME+' · v2.6 · Barbearias<br>por Reinaldo Pintado @reinaldojun1or<br>'+(isPC()?'Dica: no Chrome ou no Edge, instale o app para abrir direto da área de trabalho.':'Dica: no iPhone, use Compartilhar → Adicionar à Tela de Início.')+'</p>';
   return top+two(left,h,'flush');
 }
 /* ---------- agenda ---------- */
@@ -863,7 +868,7 @@ function sheetShare(cid){
   refreshShare();
 }
 function shareText(){var f=$('#shareForm');if(!f)return '';var c=getClient(f.elements.to.value),t=f.elements.msg.value;return c?t.replace(/\{nome\}/g,first(c.name)||c.name):t.replace(/,? ?\{nome\}/g,'')}
-function refreshShare(){var f=$('#shareForm');if(!f)return;var c=getClient(f.elements.to.value),n=c?waNumber(c.phone):'',a=$('#shWa');a.href=(n?'https://wa.me/'+n:'https://wa.me/')+'?text='+encodeURIComponent(shareText());a.textContent=c?'Enviar para '+first(c.name):'Abrir no WhatsApp'}
+function refreshShare(){var f=$('#shareForm');if(!f)return;var c=getClient(f.elements.to.value),n=c?waNumber(c.phone):'',a=$('#shWa');a.href=waUrl(n,shareText());a.textContent=c?'Enviar para '+first(c.name):'Abrir no WhatsApp'}
 function parseReq(txt){
   txt=String(txt||'');var m=/#marcar=(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(?:-([^\s]*))?/.exec(txt),nm='';
   if(m){var lk=new Date(+m[1],+m[2]-1,+m[3]);if(lk.getMonth()!==+m[2]-1||lk.getDate()!==+m[3]||+m[4]>23||+m[5]>59)return null;
@@ -1511,7 +1516,7 @@ function refreshCharge(regen){
   var m=buildMsg(st.c,st.tone,st.mode,st.pix);
   var ta=st.f.elements.msg;if(regen)ta.value=m.text;
   var num=waNumber(st.c.phone),a=$('#waBtn'),hint=[];
-  if(num){a.href='https://wa.me/'+num+'?text='+encodeURIComponent(ta.value);a.classList.remove('disabled');a.removeAttribute('aria-disabled')}
+  if(num){a.href=waUrl(num,ta.value);a.classList.remove('disabled');a.removeAttribute('aria-disabled')}
   else{a.href='#';a.classList.add('disabled');a.setAttribute('aria-disabled','true');hint.push('Este cliente não tem WhatsApp válido. Edite o cadastro para cobrar por aqui.')}
   if(st.pix&&!m.pix)hint.push('Cadastre sua chave Pix em Config para incluir o Pix copia e cola.');
   $('#chargeHint').textContent=hint.join(' ');
@@ -1677,7 +1682,7 @@ function renderCsList(){
   $('#csList').innerHTML=list.length?list.map(function(x){
     var num=waNumber(x.c.phone),sent=(cb.sent||{})[x.c.id],text=msg.replace(/\{nome\}/g,first(x.c.name)||x.c.name);
     return '<div class="row"><span class="av" aria-hidden="true">'+esc(initials(x.c.name))+'</span><span class="mid"><span class="nm" style="display:block">'+esc(x.c.name)+'</span><span class="st">'+(sent?'<span class="green">✓ enviado '+fmtDate(sent)+'</span>':(x.i.overdue>0?'<span class="red">com pendência vencida</span>':'Pronto para enviar'))+'</span></span>'
-     +(num?'<a class="go" data-sendc="'+x.c.id+'" target="_blank" rel="noopener" href="https://wa.me/'+num+'?text='+encodeURIComponent(text)+'">'+(sent?'Reenviar':'Enviar')+'</a>':'<span class="note">sem WhatsApp</span>')+'</div>';
+     +(num?'<a class="go" data-sendc="'+x.c.id+'" target="_blank" rel="noopener" href="'+esc(waUrl(num,text))+'">'+(sent?'Reenviar':'Enviar')+'</a>':'<span class="note">sem WhatsApp</span>')+'</div>';
   }).join(''):'<div class="card empty">Nenhum cliente neste filtro.</div>';
 }
 
@@ -1984,7 +1989,7 @@ function renderWaList(){
   $('#waList').innerHTML=(list.length?'<p class="note" style="margin:0 2px 4px">'+n+' de '+list.length+' enviados hoje</p>':'')+(list.length?list.map(function(c){
     var ok=sent[c.id],text=msg.replace(/\{nome\}/g,first(c.name)||c.name);
     return '<div class="row"><span class="av" aria-hidden="true">'+esc(initials(c.name))+'</span><span class="mid"><span class="nm" style="display:block">'+esc(c.name)+'</span><span class="st">'+(ok?'<span class="green">✓ Enviado hoje</span>':(clientPlan(c)?esc(clientPlan(c).name):'Avulso'))+'</span></span>'
-     +'<a class="go" data-wasent="'+c.id+'" target="_blank" rel="noopener" href="https://wa.me/'+waNumber(c.phone)+'?text='+encodeURIComponent(text)+'">'+(ok?'De novo':'Enviar')+'</a></div>';
+     +'<a class="go" data-wasent="'+c.id+'" target="_blank" rel="noopener" href="'+esc(waLink(c,text))+'">'+(ok?'De novo':'Enviar')+'</a></div>';
   }).join(''):'<div class="card empty">Nenhum cliente com WhatsApp neste filtro.</div>');
 }
 /* --- desenho da arte --- */
