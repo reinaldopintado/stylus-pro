@@ -4,11 +4,12 @@
   "description": "Testes automáticos do Stylus Pro (regras de negócio e uso no celular)",
   "type": "commonjs",
   "scripts": {
-    "test": "node unit.js && node e2e.js && node copia.js && node entrega.js",
+    "test": "node unit.js && node e2e.js && node copia.js && node entrega.js && node computador.js",
     "unit": "node unit.js",
     "e2e": "node e2e.js",
     "copia": "node copia.js",
-    "entrega": "node entrega.js"
+    "entrega": "node entrega.js",
+    "computador": "node computador.js"
   },
   "dependencies": {
     "playwright-core": "^1.66.0"

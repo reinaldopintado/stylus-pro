@@ -6,6 +6,7 @@ Testes automáticos que abrem o app no Google Chrome, como se fosse um celular, 
 - `e2e.js`: uso completo do app, do primeiro acesso até o backup. Salva capturas de tela em `capturas/`.
 - `copia.js`: cópia de segurança: arquivo, planilha do Excel, trazer os dados de volta e cópia automática no Google Drive (o Google é simulado, sem conta real). Precisa do Python com `openpyxl` para conferir a planilha.
 - `entrega.js`: checagens antes de entregar ao cliente: se o app pode ser instalado, ícones, telas de vários tamanhos (celular pequeno até computador), uso sem internet e peso da página.
+- `computador.js`: versão para computador: menu lateral, telas em colunas, janelas no centro, uso com mouse e teclado. Também confere que o celular continua com a barra de baixo.
 
 A data dos testes fica fixa em 14/12/2026, para o resultado ser sempre o mesmo.
 

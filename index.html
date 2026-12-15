@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Stylus Pro</title>
-<meta name="claude:search" content="Stylus Pro: aplicativo de celular para barbearias, com agenda mensal, link de horários livres enviado pelo WhatsApp para o cliente escolher dia e hora, lista de clientes com WhatsApp, pacote mensal com cortes ilimitados e mensalidade cobrada por Pix copia e cola, lembrete de retorno, combos, posts de Instagram e ações do dia para o WhatsApp. Visual claro e premium com dourado.">
+<meta name="claude:search" content="Stylus Pro: aplicativo de celular e computador para barbearias, com agenda mensal, link de horários livres enviado pelo WhatsApp para o cliente escolher dia e hora, lista de clientes com WhatsApp, pacote mensal com cortes ilimitados e mensalidade cobrada por Pix copia e cola, lembrete de retorno, combos, posts de Instagram e ações do dia para o WhatsApp. Visual claro e premium com dourado.">
 <meta name="theme-color" content="#f6f3ee">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -236,10 +236,91 @@ input[type=color]{padding:4px;min-height:50px}
 a.linkbtn{display:block;text-align:center;box-sizing:border-box;line-height:24px}
 .linkbtn{background:none;border:0;color:var(--mut);font:inherit;font-size:14px;text-decoration:underline;padding:10px 4px;min-height:44px;cursor:pointer;width:100%}
 details.adv summary{font-size:14px;color:var(--mut);min-height:40px;display:flex;align-items:center}
+/* ---------- versão para computador: mesmo app, com menu lateral e telas em colunas ---------- */
+/* a mesma condição está em DESK, no script */
+@media (min-width:900px) and (min-height:500px){
+body:not(.bkmode){padding:0 0 32px 236px}
+body:not(.bkmode) #app{max-width:1440px;padding:32px 28px}
+.top{margin-bottom:22px}.top h1,.top.ct h1{font-size:32px}
+.top .icon[data-view=settings],.top .icon[data-view=home]{display:none}
+/* menu lateral */
+#tabs{right:auto;top:0;width:236px;flex-direction:column;justify-content:flex-start;background:var(--card);border-top:0;border-right:1px solid var(--line);padding:24px 16px 100px;overflow-y:auto}
+#tabs .brand{display:flex;align-items:center;gap:12px;padding:0 6px 22px;min-width:0}
+#tabs .brand img{width:42px;height:42px;border-radius:12px;flex:none}
+#tabs .brand span{min-width:0}
+#tabs .brand b{display:block;font-family:var(--serif);font-size:19px;line-height:1.2}
+#tabs .brand small{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tabs .in{display:flex;flex-direction:column;gap:4px;max-width:none}
+#tabs button{flex-direction:row;gap:10px;min-height:46px;padding:0 8px;border-radius:14px;font-size:15px;transition:background-color .15s}
+#tabs button .pi{width:34px;height:34px}
+#tabs button.on{background:var(--acc-soft)}
+#tabs button:not(.on):hover{background:var(--card2);color:var(--txt)}
+#fab{left:16px;right:auto;bottom:24px;width:204px;min-height:52px;justify-content:center;padding:0 12px;border-radius:16px}
+/* colunas */
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;align-items:start}
+.cols.auto{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
+.cols.wide{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.col{min-width:0}
+.cols.flush>.col>h2.sec:first-child{margin-top:4px!important}
+/* botões: texto em uma linha; se não couber, o botão cresce */
+.btn{padding:6px 16px}
+.cols.auto .two .btn,.postcols .two .btn{font-size:14px;padding:6px 4px}
+.postcols .wacard .btn{font-size:15px;padding:6px 10px}
+/* no computador, botão só com ícone ganha o nome ao lado */
+.top .icon[data-act=agset],.top .icon[data-act=newclient],.top .icon[data-act=editclient]{display:flex;align-items:center;gap:8px;width:auto;padding:0 16px;font-size:15px;font-weight:600}
+.top .icon[data-act=agset]::after,.top .icon[data-act=newclient]::after,.top .icon[data-act=editclient]::after{content:attr(aria-label)}
+.top .icon[data-act=newclient]{background:linear-gradient(135deg,#e2c271,var(--gold));color:var(--on-gold);border-color:transparent}
+#app:focus{outline:none}
+html{scrollbar-gutter:stable}
+input::file-selector-button{font:inherit;font-weight:600;color:var(--gold2);background:var(--acc-soft);border:0;border-radius:8px;padding:4px 12px;margin-right:10px;cursor:pointer}
+/* painel */
+.hero{padding:24px 28px}
+.trio{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 20px}
+.trio>div{display:block;border-bottom:0;padding:16px 0 0}
+.trio span,.trio small{display:block}
+.trio b{display:block;font-size:20px;margin:2px 0}
+.trio b span{display:inline}
+.steps .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.bkrem .btn{width:auto;display:inline-flex}
+.quick{gap:12px;margin:16px 0 0}
+.qa{flex-direction:row;gap:12px;min-height:68px;padding:12px 16px;font-size:15px;text-align:left}
+/* clientes */
+#q{max-width:460px}
+h2.sec{flex-wrap:wrap}
+#clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:12px}
+#clist .nm,#clist .st{white-space:normal}
+#clist .empty{grid-column:1/-1}
+.chips{flex-wrap:wrap;overflow:visible}
+/* agenda */
+.cols .cal{padding:14px}.cols .cal-d{min-height:62px;font-size:16px}
+/* posts */
+.tgrid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.postcols .pv{position:sticky;top:24px}
+.postcols .pv canvas{max-height:calc(100vh - 150px)}
+/* janelas no centro da tela */
+#sheetwrap{display:grid;place-items:center;padding:24px}
+.sheet{left:auto;right:auto;bottom:auto;position:relative;width:100%;max-width:560px;max-height:calc(100vh - 48px);border-radius:24px;min-height:0}
+.grab{display:none}
+.sh-h{padding:18px 24px 6px}.sh-b{padding:8px 24px 24px}
+#toast{bottom:32px}
+body:not(.bkmode) #toast{left:calc(50% + 118px)}
+}
+@media (min-width:900px) and (max-width:1279px) and (min-height:500px){
+.postcols .pv{grid-row:1/span 2}
+.postcols>.col:last-child{grid-column:2;margin-top:24px}
+}
+@media (min-width:1280px) and (min-height:500px){
+.postcols{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:900px) and (min-height:500px) and (hover:hover){
+.qa:hover,.tcard:hover,.chip:not(.on):hover,.slot:not(.on):hover,.icon:not([disabled]):hover,.step:not([disabled]):hover,button.row:hover,#clist .row:hover{border-color:var(--gold)}
+.btn:hover{filter:brightness(1.04)}
+.cal-d:not([disabled]):not(.sel):not(.avail):hover{background:var(--card2)}
+}
 </style>
 </head>
 <body>
-<main id="app" aria-live="polite"></main>
+<main id="app" aria-live="polite" tabindex="-1"></main>
 <button id="fab" data-act="fab" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9"/><path d="M14.5 14.5 20 20"/><path d="M8.1 8.1 12 12"/></svg>Atendimento</button>
 <nav id="tabs" aria-label="Menu principal"></nav>
 <div id="toast" role="status"></div>
@@ -279,6 +360,14 @@ var HON=['dona','seu','seo','sr','sr.','sra','sra.','senhor','senhora','dr','dr.
 function first(n){var p=String(n||'').replace(/\(.*?\)/g,'').trim().split(/\s+/);return (p.length>1&&HON.indexOf(p[0].toLowerCase())>-1)?p[0]+' '+p[1]:p[0]}
 function initials(n){var p=String(n||'?').replace(/\(.*?\)/g,'').trim().split(/\s+/);return ((p[0]||'?')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase()}
 function plural(n,s,p){return n===1?s:p}
+/* versão para computador: mesma condição do @media no estilo */
+var DESK=window.matchMedia?matchMedia('(min-width:900px) and (min-height:500px)'):{matches:false};
+function isPC(){return DESK.matches&&!!window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches}
+function tap(){return isPC()?'clique':'toque'}
+function dev(){return isPC()?'computador':'celular'}
+function saveHow(){return isPC()?'Clique em <b>Baixar imagem</b>, aqui embaixo.':'Segure o dedo na imagem e escolha <b>Salvar imagem</b>.'}
+function dlBtn(url){return isPC()?'<a class="btn gold" download="arte-'+todayISO()+'.png" href="'+url+'" style="margin-top:14px">Baixar imagem</a>':''}
+function two(a,b,cls){return '<div class="cols'+(cls?' '+cls:'')+'"><div class="col">'+a+'</div><div class="col">'+b+'</div></div>'}
 
 /* ---------- dados ---------- */
 function defaults(){return {v:1,settings:{shop:'',owner:'',city:'',ddd:'67',pixType:'phone',pixKey:'',tone:'amigavel',days:15,planDay:10,ret:30,theme:'light',ig:'',niche:'barbearia',pformat:'feed',pstyle:'ouro',playout:'centro',paccent:'',logo:''},clients:[],tx:[],services:[],combos:[],plans:[],appts:[],blocks:[]}}
@@ -540,18 +629,18 @@ function viewHome(){
    +'<button class="qa" data-act="seeret"><span class="ic">'+I('clock')+'</span>Hora de voltar'+(nRet?'<span class="cnt" aria-label="'+nRet+' para lembrar">'+nRet+'</span>':'')+'</button>'
    +'<button class="qa" data-act="newpost" data-id="'+wd+'"><span class="ic">'+I('camera')+'</span>Post do dia</button></div>';
   var tAp=apptsOn(todayISO()).filter(function(a){return a.status!=='done'});
-  h+='<h2 class="sec">Hoje na agenda</h2>'+(tAp.length?'<div class="list">'+tAp.slice(0,5).map(rowAppt).join('')+'</div>':'<div class="card empty" style="padding:18px">Nenhum horário pendente hoje.</div>')+'<button class="link" data-act="nav" data-view="agenda">Abrir agenda ›</button>';
+  var top=h;h='<h2 class="sec">Hoje na agenda</h2>'+(tAp.length?'<div class="list">'+tAp.slice(0,5).map(rowAppt).join('')+'</div>':'<div class="card empty" style="padding:18px">Nenhum horário pendente hoje.</div>')+'<button class="link" data-act="nav" data-view="agenda">Abrir agenda ›</button>';
   if(!st.subsN&&!st.total){
     h+='<h2 class="sec">Pacotes mensais</h2><div class="card empty"><b>Feche pacotes com quem vem sempre</b>Quem vem sempre paga um valor fixo no mês, a prazo: cortes ilimitados ou a quantidade que você definir. Quem não tem pacote paga na hora.<div class="stack" style="margin-top:14px"><button class="btn gold" data-act="nav" data-view="combos">'+(S.plans.length?'Ver meus pacotes':'Montar meus pacotes')+'</button></div></div>';
-    h+=returnSection(5);return h;
+    return top+two(h,returnSection(5));
   }
   h+='<h2 class="sec">Cobrar agora</h2>';
   if(over.length){h+='<div class="list">'+over.map(function(x){
     return '<div class="row"><button class="mid" data-act="open" data-id="'+x.c.id+'" style="background:none;border:0;text-align:left;padding:0;min-width:0;display:flex;align-items:center;gap:12px;flex:1"><span class="av" aria-hidden="true">'+esc(initials(x.c.name))+'</span><span class="mid"><span class="nm" style="display:block">'+esc(x.c.name)+'</span><span class="st"><span class="red">'+money(x.i.overdue)+'</span> · '+x.i.late+' '+plural(x.i.late,'dia','dias')+'</span></span></button><button class="go" data-act="charge" data-id="'+x.c.id+'" aria-label="Cobrar '+esc(x.c.name)+'">Cobrar</button></div>'}).join('')+'</div>'}
   else h+='<div class="card empty"><b>Nenhuma mensalidade vencida 🎉</b>Quando a mensalidade de um pacote passar do vencimento, ela aparece aqui para você cobrar com um toque.</div>';
-  h+=returnSection(5);
+  var left=h;h=returnSection(5);
   if(soon.length){h+='<h2 class="sec">Mensalidades nos próximos 7 dias</h2><div class="list">'+soon.map(function(x){return rowClient(x.c,x.i)}).join('')+'</div>'}
-  return h;
+  return top+two(left,h);
 }
 function clientRows(){
   var q=norm(ui.q),f=ui.filter;
@@ -573,7 +662,7 @@ function viewClients(){
   return '<header class="top"><div class="grow"><p class="eyebrow">Stylus Pro</p><h1>Clientes</h1></div><button class="icon" data-act="newclient" aria-label="Novo cliente">'+I('userplus')+'</button></header>'
    +'<input id="q" type="search" placeholder="Buscar cliente…" value="'+esc(ui.q)+'" autocomplete="off" aria-label="Buscar cliente" style="margin-top:0">'
    +'<div class="chips" role="group" aria-label="Filtros">'+fs.map(function(f){return '<button class="chip '+(ui.filter===f[0]?'on':'')+'" data-act="filter" data-id="'+f[0]+'" aria-pressed="'+(ui.filter===f[0])+'">'+f[1]+'</button>'}).join('')+'</div>'
-   +'<p class="note" style="margin:-4px 2px 10px">'+S.clients.length+' '+plural(S.clients.length,'cliente','clientes')+' · toque no ícone verde para chamar no WhatsApp</p><div class="list" id="clist">'+clientRows()+'</div>';
+   +'<p class="note" style="margin:-4px 2px 10px">'+S.clients.length+' '+plural(S.clients.length,'cliente','clientes')+' · '+tap()+' no ícone verde para chamar no WhatsApp</p><div class="list" id="clist">'+clientRows()+'</div>';
 }
 function viewClient(){
   var c=getClient(ui.clientId);
@@ -581,11 +670,10 @@ function viewClient(){
   var i=clientInfo(c),open=clientDebts(c.id).filter(function(x){return x.remaining>0});
   var hist=S.tx.filter(function(t){return t.clientId===c.id}).sort(function(a,b){return b.ts-a.ts});
   var h='<header class="top ct"><button class="icon" data-act="nav" data-view="clients" aria-label="Voltar">'+I('back')+'</button><div class="grow"><h1>'+esc(c.name)+'</h1><p class="sub">'+(phoneFmt(c.phone)||'Sem WhatsApp')+(c.note?' · '+esc(c.note):'')+'</p></div>'+(waLink(c,'x')?'<a class="wa-mini" '+(visitInfo(c).due?'data-remind="'+c.id+'" ':'')+'href="'+waLink(c,visitInfo(c).due?returnMsg(c):helloMsg(c))+'" target="_blank" rel="noopener" aria-label="Chamar no WhatsApp">'+WAICON+'</a>':'')+'<button class="icon" data-act="editclient" data-id="'+c.id+'" aria-label="Editar cliente">'+I('pencil')+'</button></header>';
-  var pl=clientPlan(c);
-  h+=planCard(c);
+  var top=h,pl=clientPlan(c);h=planCard(c);
   if(pl||i.balance>0)h+='<section class="hero"><p class="lbl">'+(pl?'Mensalidades em aberto':'Saldo em aberto')+'</p><p class="big">'+money(i.balance)+'</p><p style="margin-top:6px">'+statusBadge(i)+(c.lastCharge?' <span class="note">· última cobrança '+fmtDate(c.lastCharge)+'</span>':'')+'</p></section>';
   h+='<div class="actions"><button class="btn gold" data-act="visit" data-id="'+c.id+'">'+I('scissors')+'Atendido hoje</button>'+(i.balance>0?'<button class="btn" data-act="pay" data-id="'+c.id+'">'+I('cash')+'Receber</button><button class="btn wa" data-act="charge" data-id="'+c.id+'">'+I('message')+'Cobrar</button>':'')+'<button class="btn" data-act="clientcombo" data-id="'+c.id+'">'+I('tag')+'Combo</button></div>';
-  h+=visitCard(c);
+  var left=h;h=visitCard(c);
   if(open.length){h+='<h2 class="sec">Em aberto</h2><div class="list">'+open.map(function(x){
     var late=x.tx.due<todayISO();
     return '<div class="row"><span class="mid"><span class="nm" style="display:block">'+esc(x.tx.desc||'Em aberto')+'</span><span class="st">'+(late?'<span class="red">Venceu '+fmtDate(x.tx.due)+'</span>':'Vence '+fmtDate(x.tx.due))+(x.remaining<x.tx.amount?' · restam de '+money(x.tx.amount):'')+'</span></span><span class="amt '+(late?'red':'')+'">'+money(x.remaining)+'</span></div>'}).join('')+'</div>'}
@@ -593,7 +681,7 @@ function viewClient(){
   if(hist.length||pl)h+=hist.length?'<div class="list hist">'+hist.map(function(t){var d=t.type==='debt';
     return '<div class="row"><span class="av '+(d?'neg':'pos')+'" aria-hidden="true">'+(d?'−':'+')+'</span><span class="mid"><span class="nm" style="display:block">'+esc(t.desc||(d?'Lançamento':'Pagamento'))+'</span><span class="st">'+fmtDateFull(t.date)+(d?' · vence '+fmtDate(t.due):'')+'</span></span><span class="amt '+(d?'':'green')+'">'+(d?'':'+ ')+money(t.amount)+'</span><button class="x" data-act="deltx" data-id="'+t.id+'" aria-label="Desfazer lançamento">✕</button></div>'}).join('')+'</div>'
    :'<div class="card empty">A primeira mensalidade aparece aqui no mês em que começar a cobrança.</div>';
-  return h;
+  return top+two(left,h,'flush');
 }
 function planCard(c){
   var x=subOf(c),pl=x&&getPlan(x.planId);
@@ -626,7 +714,7 @@ function sheetVisit(id){
 function viewSettings(){
   var s=S.settings,opt=function(v,l,cur){return '<option value="'+v+'" '+(v===cur?'selected':'')+'>'+l+'</option>'};
   var h='<header class="top"><button class="icon" data-act="nav" data-view="home" aria-label="Voltar">'+I('back')+'</button><div class="grow"><p class="eyebrow">Ajustes</p><h1>Configurações</h1></div></header>';
-  h+='<form novalidate data-form="settings" class="card"><label>Nome da barbearia<input name="shop" maxlength="40" value="'+esc(s.shop)+'" placeholder="Ex.: Barbearia do Zé" autocomplete="off"></label>'
+  var top=h;h='<form novalidate data-form="settings" class="card"><label>Nome da barbearia<input name="shop" maxlength="40" value="'+esc(s.shop)+'" placeholder="Ex.: Barbearia do Zé" autocomplete="off"></label>'
    +'<label>Seu nome<input name="owner" maxlength="40" value="'+esc(s.owner)+'" placeholder="Ex.: José" autocomplete="off"></label>'
 
    +'<div class="two"><label>Cidade (para o Pix)<input name="city" maxlength="15" value="'+esc(s.city)+'" placeholder="Ex.: Anastácio" autocomplete="off"></label><label>DDD padrão<input name="ddd" inputmode="numeric" maxlength="2" value="'+esc(s.ddd)+'"></label></div>'
@@ -635,10 +723,10 @@ function viewSettings(){
    +'<label>Aparência<select name="theme">'+opt('light','Claro',s.theme||'light')+opt('dark','Escuro',s.theme||'light')+'</select></label>'
    +'<label>Lembrar o cliente de voltar após<select name="ret">'+[15,21,30,45,60].map(function(n){return opt(String(n),n+' dias',String(s.ret||30))}).join('')+'</select></label>'
    +'<p class="err" role="alert"></p><button class="btn gold" type="submit">Salvar configurações</button></form>';
-  h+='<h2 class="sec">Seus dados</h2><div class="card stack">'+bkStatusHtml();
+  var left=h;h='<h2 class="sec">Seus dados</h2><div class="card stack">'+bkStatusHtml();
   if(GCID)h+=s.gd
     ?'<div class="gdbox on"><b>'+I('sparkles',18)+'Cópia automática ligada</b><p class="note">Tudo o que você faz no app é guardado sozinho na pasta <b>Stylus Pro</b> do seu Google Drive'+(s.gdEmail?' (<b>'+esc(s.gdEmail)+'</b>)':'')+', junto com uma planilha para consultar.</p><div class="two"><button class="btn gold" data-act="gdnow">Guardar agora</button>'+(s.gdFolder?'<a class="btn ghost" href="https://drive.google.com/drive/folders/'+esc(s.gdFolder)+'" target="_blank" rel="noopener">Abrir no Drive</a>':'<button class="btn ghost" data-act="gdrestore">Restaurar do Drive</button>')+'</div><button class="linkbtn" data-act="gdoff">Desligar a cópia automática</button></div>'
-    :'<div class="gdbox"><b>'+I('sparkles',18)+'Cópia automática no Google Drive</b><p class="note">Seus clientes, agenda e pagamentos vão sozinhos para o <b>seu</b> Google Drive, com uma planilha para consultar. Se trocar ou perder o celular, é só entrar com a mesma conta e trazer tudo de volta.</p><button class="btn gold" data-act="gdconnect">Ligar com minha conta Google</button><a class="linkbtn" href="privacidade.html" target="_blank" rel="noopener">Como seus dados ficam protegidos</a></div>';
+    :'<div class="gdbox"><b>'+I('sparkles',18)+'Cópia automática no Google Drive</b><p class="note">Seus clientes, agenda e pagamentos vão sozinhos para o <b>seu</b> Google Drive, com uma planilha para consultar. Se trocar ou perder o '+dev()+', é só entrar com a mesma conta e trazer tudo de volta.</p><button class="btn gold" data-act="gdconnect">Ligar com minha conta Google</button><a class="linkbtn" href="privacidade.html" target="_blank" rel="noopener">Como seus dados ficam protegidos</a></div>';
   h+='<b class="bkt">Cópia em arquivo</b><p class="note" style="margin-top:-6px">Salva um arquivo com todos os seus dados. Mande para o seu e-mail, WhatsApp ou Drive.</p>'
    +'<div class="two"><button class="btn ghost" data-act="dlbackup">Salvar cópia</button><button class="btn ghost" data-act="dlxlsx">Baixar planilha</button></div>'
    +'<button class="btn ghost" data-act="restoreopen">Trazer meus dados de volta</button>'
@@ -647,9 +735,9 @@ function viewSettings(){
    +'<button class="btn ghost" data-act="demo">Carregar clientes de exemplo</button>'
    +((S.clients.some(function(c){return c.demo})||S.services.some(function(x){return x.demo})||S.plans.some(function(x){return x.demo}))?'<button class="btn ghost" data-act="rmdemo">Remover exemplos</button>':'')
    +'<button class="btn ghost danger" data-act="wipe">Apagar todos os dados</button></div>';
-  if(deferredPrompt)h+='<button class="btn gold" data-act="install" style="margin-top:14px">Instalar app no celular</button>';
-  h+='<p class="note" style="text-align:center;margin-top:18px">'+APP_NAME+' · v2.3 · Barbearias<br>por Reinaldo Pintado @reinaldojun1or<br>Dica: no iPhone, use Compartilhar → Adicionar à Tela de Início.</p>';
-  return h;
+  if(deferredPrompt)h+='<button class="btn gold" data-act="install" style="margin-top:14px">Instalar app no '+dev()+'</button>';
+  h+='<p class="note" style="text-align:center;margin-top:18px">'+APP_NAME+' · v2.4 · Barbearias<br>por Reinaldo Pintado @reinaldojun1or<br>'+(isPC()?'Dica: no Chrome ou no Edge, instale o app para abrir direto da área de trabalho.':'Dica: no iPhone, use Compartilhar → Adicionar à Tela de Início.')+'</p>';
+  return top+two(left,h,'flush');
 }
 /* ---------- agenda ---------- */
 var WD=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],WDL=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
@@ -725,7 +813,7 @@ function monShift(mon,k){var y=+mon.slice(0,4),m=+mon.slice(5,7)-1+k;y+=Math.flo
 function viewAgenda(){
   var t=todayISO(),mon=ui.agMonth||t.slice(0,7),sel=ui.agDay||t,cfgOk=!!waNumber(S.settings.agWa||'');
   var h='<header class="top"><div class="grow"><p class="eyebrow">'+esc(S.settings.shop||APP_NAME)+'</p><h1>Agenda</h1></div><button class="icon" data-act="agset" aria-label="Horário de trabalho">'+I('sliders')+'</button></header>';
-  h+='<div class="agbtns"><button class="btn wa" data-act="sharesl">'+I('message')+'Enviar horários</button><button class="btn ghost" data-act="pastereq">Colar pedido</button></div>';
+  var top=h;h='<div class="agbtns"><button class="btn wa" data-act="sharesl">'+I('message')+'Enviar horários</button><button class="btn ghost" data-act="pastereq">Colar pedido</button></div>';
   if(!cfgOk)h+='<button class="row" data-act="agset" style="margin-bottom:12px"><span class="av" aria-hidden="true">'+I('clock',20)+'</span><span class="mid"><span class="nm" style="display:block">Configure seu horário de trabalho</span><span class="st">Dias, horários e o seu WhatsApp para receber pedidos</span></span><span class="amt">›</span></button>';
   h+='<div class="calnav"><button class="icon" data-act="agmon" data-k="-1" aria-label="Mês anterior">'+I('back')+'</button><b>'+ucf(MESES[+mon.slice(5,7)-1])+' '+mon.slice(0,4)+'</b><button class="icon" data-act="agmon" data-k="1" aria-label="Próximo mês"><span style="display:grid;transform:scaleX(-1)">'+I('back')+'</span></button></div>';
   h+=calGrid(mon,function(iso,d){
@@ -733,18 +821,18 @@ function viewAgenda(){
     return '<button class="'+cls+'" data-act="agday" data-d="'+iso+'" aria-label="'+dayLabel(iso)+(n?', '+n+' '+plural(n,'horário','horários'):'')+'" '+(iso===sel?'aria-current="date"':'')+'>'+d+'<span class="dots">'+(n?'<i></i>'+(n>1?'<i></i>':'')+(n>2?'<i></i>':''):'')+'</span></button>';
   });
   var ap=apptsOn(sel),fr=freeSlots(sel);
-  h+='<h2 class="sec">'+dayLabel(sel)+(sel===t?' <small>(hoje)</small>':'')+'</h2>';
+  var left=h;h='<h2 class="sec">'+dayLabel(sel)+(sel===t?' <small>(hoje)</small>':'')+'</h2>';
   h+=ap.length?'<div class="list">'+ap.map(rowAppt).join('')+'</div>':'<div class="card empty" style="padding:18px">Nenhum horário marcado neste dia.</div>';
   if(sel>=t){
     if(!workDay(sel))h+='<p class="note" style="margin:12px 2px">Você não atende neste dia da semana. Ajuste em Horário de trabalho.</p>';
     else if(isOff(sel))h+='<div class="card" style="margin-top:12px"><p><b>Dia de folga</b></p><p class="note">Os clientes não veem horários neste dia.</p><button class="btn ghost" data-act="agoff" data-d="'+sel+'" style="margin-top:10px">Abrir este dia</button></div>';
     else{
-      h+='<span class="lbl" style="margin-top:16px">Horários livres <span class="note">(toque para marcar)</span></span>';
+      h+='<span class="lbl" style="margin-top:16px">Horários livres <span class="note">('+tap()+' para marcar)</span></span>';
       h+=fr.length?'<div class="slots">'+fr.map(function(m){return '<button class="slot" data-act="slotadd" data-d="'+sel+'" data-t="'+m2hm(m)+'">'+m2hm(m)+'</button>'}).join('')+'</div>':'<p class="note" style="margin:8px 2px 14px">Sem horários livres.</p>';
       h+='<div class="two"><button class="btn ghost" data-act="slotadd" data-d="'+sel+'" data-t="">Outro horário</button><button class="btn ghost" data-act="agoff" data-d="'+sel+'">Marcar folga</button></div>';
     }
   }
-  return h;
+  return top+two(left,h,'flush');
 }
 function sheetAgSet(){
   var s=S.settings,c=agCfg(),opt=function(v,l,cur){return '<option value="'+v+'" '+(String(v)===String(cur)?'selected':'')+'>'+l+'</option>'};
@@ -761,7 +849,7 @@ function sheetShare(cid){
   var days=ui.shDays||7,P=slotsPayload(days),cs=S.clients.filter(function(c){return waNumber(c.phone)}).sort(byName);
   ui.share={days:days};
   openSheet('Enviar horários livres','<form id="shareForm"><span class="lbl">Período</span><div class="pills">'+[[7,'Próximos 7 dias'],[14,'14 dias'],[30,'30 dias']].map(function(x){return '<button type="button" class="chip'+(x[0]===days?' on':'')+'" data-act="shdays" data-k="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'
-   +'<p class="sub" style="margin-bottom:12px">'+(P.n?'<b style="color:var(--txt)">'+P.n+' horários livres</b> em '+P.list.length+' '+plural(P.list.length,'dia','dias')+'. O cliente toca no link, escolhe e o pedido chega no seu WhatsApp. Para marcar, copie a mensagem dele e toque em “Colar pedido”.':'<span class="red">Nenhum horário livre neste período.</span> Confira seu horário de trabalho.')+'</p>'
+   +'<p class="sub" style="margin-bottom:12px">'+(P.n?'<b style="color:var(--txt)">'+P.n+' horários livres</b> em '+P.list.length+' '+plural(P.list.length,'dia','dias')+'. O cliente toca no link, escolhe e o pedido chega no seu WhatsApp. Para marcar, copie a mensagem dele e '+tap()+' em “Colar pedido”.':'<span class="red">Nenhum horário livre neste período.</span> Confira seu horário de trabalho.')+'</p>'
    +'<label>Mensagem <span class="note">({nome} vira o nome do cliente)</span><textarea name="msg" rows="8">'+esc(slotsMsg(days))+'</textarea></label>'
    +'<label>Enviar para<select name="to"><option value="">Escolher a conversa no WhatsApp</option>'+cs.map(function(c){return '<option value="'+c.id+'" '+(c.id===cid?'selected':'')+'>'+esc(c.name)+'</option>'}).join('')+'</select></label>'
    +'<div class="stack"><a class="btn wa" id="shWa" target="_blank" rel="noopener" href="#">Abrir no WhatsApp</a><div class="two"><button type="button" class="btn ghost" data-act="shcopy">Copiar mensagem</button><button type="button" class="btn ghost" data-act="previewbook">Ver como o cliente vê</button></div></div>'
@@ -860,19 +948,26 @@ function handleHash(){
   return false;
 }
 function tabsHtml(){
-  var t=[['home','home','Painel'],['agenda','calendar','Agenda'],['clients','users','Clientes'],['combos','tag','Pacotes'],['posts','camera','Posts']],cur=ui.view==='client'?'clients':ui.view==='post'?'posts':ui.view==='settings'?'home':ui.view;
-  return '<div class="in">'+t.map(function(x){return '<button data-act="nav" data-view="'+x[0]+'" class="'+(cur===x[0]?'on':'')+'" '+(cur===x[0]?'aria-current="page"':'')+'><span class="pi">'+I(x[1])+'</span>'+x[2]+'</button>'}).join('')+'</div>';
+  var t=[['home','home','Painel'],['agenda','calendar','Agenda'],['clients','users','Clientes'],['combos','tag','Pacotes'],['posts','camera','Posts']],cur=ui.view==='client'?'clients':ui.view==='post'?'posts':ui.view==='settings'&&!DESK.matches?'home':ui.view;
+  if(DESK.matches)t.push(['settings','sliders','Configurações']);
+  return (DESK.matches?'<div class="brand"><img src="icon-192.png" alt=""><span><b>'+APP_NAME+'</b><small>'+esc(S.settings.shop||'')+'</small></span></div>':'')+'<div class="in">'+t.map(function(x){return '<button data-act="nav" data-view="'+x[0]+'" class="'+(cur===x[0]?'on':'')+'" '+(cur===x[0]?'aria-current="page"':'')+'><span class="pi">'+I(x[1])+'</span>'+x[2]+'</button>'}).join('')+'</div>';
 }
+function menu(){
+  var v=ui.view;$('#tabs').innerHTML=tabsHtml();
+  $('#fab').hidden=!((S.clients.length&&(v==='home'||DESK.matches))||v==='clients'||v==='client');
+}
+if(DESK.addEventListener)DESK.addEventListener('change',function(){if(!bookingData())menu()}); // janela aumentou ou diminuiu
 function render(keepScroll){
   var bk=bookingData();if(!bk)try{document.title=APP_NAME}catch(e){}
   if(bk){document.documentElement.setAttribute('data-theme','light');document.body.classList.add('bkmode');$('#app').innerHTML=viewBooking(bk);$('#tabs').hidden=true;$('#fab').hidden=true;if(!keepScroll)window.scrollTo(0,0);return}
   document.body.classList.remove('bkmode');$('#tabs').hidden=false;
   ensureCharges();
+  var act=document.activeElement,key=DESK.matches&&act&&act!==document.body?focusKey(act):'';
   var v=ui.view,html=v==='home'?viewHome():v==='agenda'?viewAgenda():v==='clients'?viewClients():v==='client'?viewClient():v==='combos'?viewCombos():v==='posts'?viewPosts():v==='post'?viewPost():viewSettings();
   applyTheme();
   $('#app').innerHTML='<div id="cloudbar">'+cloudBarHtml()+'</div>'+html;
-  $('#tabs').innerHTML=tabsHtml();
-  $('#fab').hidden=!((v==='home'&&S.clients.length)||v==='clients'||v==='client');
+  menu();
+  if(key&&!$('#sheetwrap'))focusBack(key);
   if(v==='post')initPostView();
   if(GCID&&(v==='settings'||(v==='home'&&!S.settings.gd&&hasRealData())))gdLoad(); // deixa o login do Google pronto antes do toque
   if(!keepScroll)window.scrollTo(0,0);
@@ -965,7 +1060,7 @@ function gdConnect(){
 }
 function gdChoose(){
   var f=ui.gdFile;
-  openSheet('Você já tem uma cópia no Google Drive','<p class="sub" style="margin-bottom:14px">Encontrei uma cópia de <b>'+esc(whenTxt(Date.parse(f.modifiedTime)))+'</b> na sua conta. Qual você quer manter?</p><div class="stack"><button class="btn gold" data-act="gdbring">Trazer a cópia do Drive para este celular</button><button class="btn ghost" data-act="gdkeep">Manter os dados deste celular</button></div><p class="note" style="margin-top:12px">Trazer a cópia substitui o que está neste celular. Manter os dados deste celular substitui a cópia do Drive (o Google guarda as versões anteriores por 30 dias).</p>');
+  openSheet('Você já tem uma cópia no Google Drive','<p class="sub" style="margin-bottom:14px">Encontrei uma cópia de <b>'+esc(whenTxt(Date.parse(f.modifiedTime)))+'</b> na sua conta. Qual você quer manter?</p><div class="stack"><button class="btn gold" data-act="gdbring">Trazer a cópia do Drive para este '+dev()+'</button><button class="btn ghost" data-act="gdkeep">Manter os dados deste '+dev()+'</button></div><p class="note" style="margin-top:12px">Trazer a cópia substitui o que está neste '+dev()+'. Manter os dados deste '+dev()+' substitui a cópia do Drive (o Google guarda as versões anteriores por 30 dias).</p>');
 }
 function gdBring(f){
   gdApi('GET',DRV+'/'+f.id+'?alt=media',null,null,true).then(function(t){
@@ -981,7 +1076,7 @@ function gdRestore(){
     gdWho().then(function(mail){S.settings.gdEmail=mail;return gdFindBackup()}).then(function(f){
       if(!f.length){toast('Não achei cópia do '+APP_NAME+' nesta conta Google');return}
       var go=function(){gdBring(f[0])};
-      if(hasRealData())confirmBox('Trazer a cópia de '+whenTxt(Date.parse(f[0].modifiedTime))+'? Os dados deste celular serão substituídos.','Trazer cópia',go);else go();
+      if(hasRealData())confirmBox('Trazer a cópia de '+whenTxt(Date.parse(f[0].modifiedTime))+'? Os dados deste '+dev()+' serão substituídos.','Trazer cópia',go);else go();
     }).catch(function(){toast('Não consegui falar com o Google Drive. Confira a internet.')});
   });
 }
@@ -1006,7 +1101,7 @@ function backupReminder(){
   var s=S.settings;if(!hasRealData())return '';
   if(s.gd){return ''}
   if(!bkStale())return '';
-  return '<div class="card bkrem"><b>Guarde uma cópia dos seus dados</b><p class="sub">Se o celular quebrar, for trocado ou o app for apagado, a cópia traz tudo de volta.</p>'+(GCID?'<button class="btn gold" data-act="gdconnect">Guardar sozinho no Google Drive</button>':'<button class="btn gold" data-act="dlbackup">Salvar uma cópia agora</button>')+'</div>';
+  return '<div class="card bkrem"><b>Guarde uma cópia dos seus dados</b><p class="sub">Se o '+dev()+' quebrar, for trocado ou o app for apagado, a cópia traz tudo de volta.</p>'+(GCID?'<button class="btn gold" data-act="gdconnect">Guardar sozinho no Google Drive</button>':'<button class="btn gold" data-act="dlbackup">Salvar uma cópia agora</button>')+'</div>';
 }
 function markBackup(where){var s=S.settings;s.lastBackup=Date.now();s.lastBackupWhere=where;metaSave()}
 function backupFileName(){return 'stylus-pro-copia-'+todayISO()+'.json'}
@@ -1015,7 +1110,7 @@ function saveBackupFile(){
   try{file=new File([blob],name,{type:'application/json'})}catch(e){}
   var inFrame=false;try{inFrame=window.top!==window.self}catch(e){inFrame=true}
   var dl=function(){downloadBlob(blob,name);markBackup('arquivo');toast('Cópia salva em Downloads ✓ Mande para seu e-mail ou Drive');if(ui.view==='settings')render(true)};
-  if(file&&!inFrame&&navigator.canShare&&navigator.canShare({files:[file]})){
+  if(file&&!inFrame&&!isPC()&&navigator.canShare&&navigator.canShare({files:[file]})){
     navigator.share({files:[file],title:'Cópia do '+APP_NAME}).then(function(){markBackup('arquivo');toast('Cópia enviada ✓');if(ui.view==='settings')render(true)}).catch(function(e){if(!e||e.name!=='AbortError')dl()});
   }else dl();
 }
@@ -1026,7 +1121,7 @@ function restoreText(t){
   if(!d||!Array.isArray(d.clients)||!Array.isArray(d.tx)){toast('Esse arquivo não é uma cópia do '+APP_NAME);return}
   var keep={gd:S.settings.gd,gdEmail:S.settings.gdEmail,gdJson:S.settings.gdJson,gdXlsx:S.settings.gdXlsx,gdFolder:S.settings.gdFolder};
   var n=d.clients.length;
-  confirmBox('Trazer a cópia com '+n+' '+plural(n,'cliente','clientes')+'? Os dados atuais deste celular serão substituídos.','Restaurar',function(){
+  confirmBox('Trazer a cópia com '+n+' '+plural(n,'cliente','clientes')+'? Os dados atuais deste '+dev()+' serão substituídos.','Restaurar',function(){
     applyBackup(d);Object.assign(S.settings,keep);save();ui.view='home';render();toast('Cópia restaurada ✓');
   });
 }
@@ -1108,16 +1203,29 @@ function xlsxBlob(){
 }
 function saveXlsx(){downloadBlob(xlsxBlob(),'stylus-pro-planilha-'+todayISO()+'.xlsx');toast('Planilha salva em Downloads ✓')}
 
+/* ---------- foco do teclado ---------- */
+function focusKey(el){ // como reencontrar o mesmo botão depois que a tela é redesenhada
+  if(!el||!el.dataset||!(el.dataset.act||el.type==='radio'))return '';
+  var k=Object.keys(el.dataset).map(function(n){return '[data-'+n+'='+JSON.stringify(el.dataset[n])+']'}).join('');
+  return el.tagName.toLowerCase()+k+(el.type==='radio'?'[value='+JSON.stringify(el.value)+']':'');
+}
+function focusBack(key){
+  var el=null;try{el=key&&document.querySelector(key)}catch(e){}
+  if(el&&!el.getClientRects().length)el=null;
+  (el||$('#app')).focus({preventScroll:true});
+}
+var opener='';
 /* ---------- folhas (modais) ---------- */
 function openSheet(title,body){
-  closeSheet();
+  var from=$('#sheetwrap')?opener:focusKey(document.activeElement);
+  closeSheet();opener=from;
   var w=document.createElement('div');w.id='sheetwrap';
   w.innerHTML='<div class="bg" data-act="closesheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="grab"></div><div class="sh-h"><h2>'+esc(title)+'</h2><button class="x" data-act="closesheet" aria-label="Fechar">'+I('x')+'</button></div><div class="sh-b">'+body+'</div></div>';
   document.body.appendChild(w);document.body.classList.add('lock');
   var f=w.querySelector('input:not([type=radio]):not([type=checkbox]):not([type=hidden]),select');
   if(f)setTimeout(function(){try{f.focus()}catch(e){}},50);
 }
-function closeSheet(){var w=$('#sheetwrap');if(w)w.remove();document.body.classList.remove('lock');if(ui.cs||ui.dirty){ui.cs=null;ui.dirty=false;render(true)}}
+function closeSheet(){var w=$('#sheetwrap'),k=opener;if(w){w.remove();opener='';if(DESK.matches)setTimeout(function(){if(!$('#sheetwrap')&&document.activeElement===document.body)focusBack(k)},0)}document.body.classList.remove('lock');if(ui.cs||ui.dirty){ui.cs=null;ui.dirty=false;render(true)}}
 function err(f,m){var e=f.querySelector('.err');if(e)e.textContent=m;return false}
 var toastT;
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on')},2600)}
@@ -1304,10 +1412,10 @@ function viewCombos(){
   if(!S.services.length&&!S.combos.length&&!S.plans.length){
     return h+'<div class="card empty"><b>Monte seus pacotes mensais e combos</b>Pacote mensal é para quem vem sempre: valor fixo no mês, ilimitado ou com a quantidade de cortes que você definir. É o único caso de pagamento a prazo. Combos são promoções para enviar pelo WhatsApp.<div class="stack" style="margin-top:14px"><button class="btn gold" data-act="suggest">Carregar serviços, pacotes e combos sugeridos</button><button class="btn ghost" data-act="newservice">Cadastrar meu primeiro serviço</button></div><p class="note" style="margin-top:10px">Os preços sugeridos são só exemplo. Ajuste para os seus.</p></div>';
   }
-  h+='<h2 class="sec" style="margin-top:4px">Pacote mensal</h2><p class="note" style="margin:-4px 2px 10px">Valor fixo no mês, pago a prazo: ilimitado ou com a quantidade de cortes que você definir. Quem não tem pacote é avulso e paga na hora.</p>';
+  h+='<div class="cols auto flush"><div class="col"><h2 class="sec" style="margin-top:4px">Pacote mensal</h2><p class="note" style="margin:-4px 2px 10px">Valor fixo no mês, pago a prazo: ilimitado ou com a quantidade de cortes que você definir. Quem não tem pacote é avulso e paga na hora.</p>';
   h+=S.plans.length?S.plans.map(planCardHtml).join(''):'<div class="card empty" style="margin-bottom:10px"><b>Nenhum pacote ainda</b>'+NI().planEx+'</div>';
   h+='<button class="btn ghost" data-act="newplan">＋ Novo pacote mensal</button>';
-  h+='<h2 class="sec">Combos promocionais</h2>';
+  h+='</div><div class="col"><h2 class="sec">Combos promocionais</h2>';
   if(S.combos.length){
     h+=S.combos.map(function(cb){
       var sv=comboServices(cb),sum=comboTotal(cb),n=Object.keys(cb.sent||{}).length,exp=comboExpired(cb);
@@ -1319,8 +1427,8 @@ function viewCombos(){
     }).join('');
   }else h+='<div class="card empty" style="margin-bottom:10px"><b>Nenhum combo ainda</b>Combos são promoções avulsas, pagas na hora.</div>';
   h+='<button class="btn ghost" data-act="newcombo">＋ Novo combo</button>';
-  h+='<h2 class="sec">Serviços</h2>'+(S.services.length?'<div class="list">'+S.services.slice().sort(byName).map(function(sv){return '<button class="row" data-act="editservice" data-id="'+sv.id+'"><span class="mid"><span class="nm" style="display:block">'+esc(sv.name)+'</span></span><span class="amt">'+money(sv.price)+'</span></button>'}).join('')+'</div>':'<div class="card empty">Nenhum serviço cadastrado.</div>')
-   +'<button class="btn ghost" data-act="newservice" style="margin-top:10px">＋ Novo serviço</button>';
+  h+='</div><div class="col"><h2 class="sec">Serviços</h2>'+(S.services.length?'<div class="list">'+S.services.slice().sort(byName).map(function(sv){return '<button class="row" data-act="editservice" data-id="'+sv.id+'"><span class="mid"><span class="nm" style="display:block">'+esc(sv.name)+'</span></span><span class="amt">'+money(sv.price)+'</span></button>'}).join('')+'</div>':'<div class="card empty">Nenhum serviço cadastrado.</div>')
+   +'<button class="btn ghost" data-act="newservice" style="margin-top:10px">＋ Novo serviço</button></div></div>';
   return h;
 }
 function sheetService(id){
@@ -1574,25 +1682,25 @@ function newPost(type){
 function viewPosts(){
   var s=S.settings,wd=new Date().getDay(),td=WEEK[wd],TT=PTYPES[td[1]];
   var h='<header class="top"><div class="grow"><p class="eyebrow">Instagram</p><h1>Posts</h1></div></header>';
-  h+='<h2 class="sec" style="margin-top:4px">Para postar hoje</h2><button class="card postday" data-act="newpost" data-id="'+td[1]+'"><span class="ic">'+I(PICO[td[1]],26)+'</span><span><b>'+td[0]+': '+TT.label+'</b><small>'+TT.desc+'. Toque para criar.</small></span></button>';
+  h+='<h2 class="sec" style="margin-top:4px">Para postar hoje</h2><button class="card postday" data-act="newpost" data-id="'+td[1]+'"><span class="ic">'+I(PICO[td[1]],26)+'</span><span><b>'+td[0]+': '+TT.label+'</b><small>'+TT.desc+'. '+ucf(tap())+' para criar.</small></span></button>';
   h+='<div class="chips" aria-label="Plano da semana">'+[1,2,3,4,5,6,0].map(function(d){var w=WEEK[d];return '<button class="chip'+(d===wd?' on':'')+'" data-act="newpost" data-id="'+w[1]+'">'+w[0].slice(0,3)+' · '+PTYPES[w[1]].short+'</button>'}).join('')+'</div>';
-  h+='<h2 class="sec">Criar post</h2><div class="tgrid">'+Object.keys(PTYPES).map(function(k){var T=PTYPES[k];return '<button class="tcard" data-act="newpost" data-id="'+k+'"><span class="ic">'+I(PICO[k])+'</span><b>'+T.label+'</b><span>'+T.desc+'</span></button>'}).join('')+'</div>';
-  h+='<details class="card" style="margin-top:16px" '+((!s.ig||ui.profOpen)?'open':'')+'><summary>Seu perfil no Instagram</summary><form novalidate data-form="igprofile"><p class="sub" style="margin-bottom:10px">Aparece na arte e na legenda de todos os posts.</p>'
+  var top=h;h='<h2 class="sec">Criar post</h2><div class="tgrid">'+Object.keys(PTYPES).map(function(k){var T=PTYPES[k];return '<button class="tcard" data-act="newpost" data-id="'+k+'"><span class="ic">'+I(PICO[k])+'</span><b>'+T.label+'</b><span>'+T.desc+'</span></button>'}).join('')+'</div>';
+  var left=h;h='<details class="card" style="margin-top:16px" '+((!s.ig||ui.profOpen)?'open':'')+'><summary>Seu perfil no Instagram</summary><form novalidate data-form="igprofile"><p class="sub" style="margin-bottom:10px">Aparece na arte e na legenda de todos os posts.</p>'
    +'<div><label>Seu @ no Instagram<input name="ig" maxlength="40" value="'+esc(s.ig)+'" placeholder="@suabarbearia" autocomplete="off"></label>'
    +'</div>'
    +'<label>Logo (opcional)<input type="file" accept="image/*" data-pf="logo"></label>'
    +(s.logo?'<div style="display:flex;align-items:center;gap:12px;margin:-4px 0 12px"><img class="thumb" alt="Seu logo" src="'+s.logo+'"><button type="button" class="btn ghost" data-act="logoremove" style="width:auto;min-height:40px">Remover logo</button></div>':'')
    +'<p class="err" role="alert"></p><button class="btn gold" type="submit">Salvar perfil</button></form></details>';
   h+='<p class="note" style="margin-top:14px">O Instagram não deixa apps publicarem sozinhos. Você baixa a arte, copia a legenda e posta pelo seu perfil.</p>';
-  return h;
+  return top+two(left,h,'wide');
 }
 function pillRadio(name,val,label,checked){return '<label class="pill"><input type="radio" name="'+name+'" data-pf="'+name+'" value="'+val+'" '+(checked?'checked':'')+'><span>'+label+'</span></label>'}
 function viewPost(){
   var P=ui.post;if(!P){ui.view='posts';return viewPosts()}
   var T=PTYPES[P.type],f=P.f,has=function(k){return T.fields.indexOf(k)>-1},lb=function(k,d){return (T.labels&&T.labels[k])||d},L=LAYOUTS[P.layout]?P.layout:'centro';
   var h='<header class="top"><button class="icon" data-act="nav" data-view="posts" aria-label="Voltar">'+I('back')+'</button><div class="grow"><p class="eyebrow">Instagram</p><h1>'+T.label+'</h1></div></header>';
-  h+='<div class="pv"><canvas id="pc" role="img" aria-label="Prévia da arte do post"></canvas><button type="button" class="btn ghost" data-act="artnext" style="margin-top:12px">'+I('sparkles',18)+'Outra arte <small id="artName" style="font-weight:500;color:var(--mut)">· '+esc(artOf(P).n)+'</small></button></div>';
-  h+='<div class="card">';
+  h+='<div class="cols flush postcols"><div class="pv"><canvas id="pc" role="img" aria-label="Prévia da arte do post"></canvas><button type="button" class="btn ghost" data-act="artnext" style="margin-top:12px">'+I('sparkles',18)+'Outra arte <small id="artName" style="font-weight:500;color:var(--mut)">· '+esc(artOf(P).n)+'</small></button></div>';
+  h+='<div class="col"><div class="card">';
   if(P.type==='pacote'&&S.plans.length)h+='<label>Usar um dos seus pacotes<select data-pf="src"><option value="">Digitar manualmente</option>'+S.plans.map(function(pl){return '<option value="'+pl.id+'" '+(P.src===pl.id?'selected':'')+'>'+esc(pl.name)+'</option>'}).join('')+'</select></label>';
   if(P.type==='combo'&&S.combos.length)h+='<label>Usar um dos seus combos<select data-pf="src"><option value="">Digitar manualmente</option>'+S.combos.map(function(cb){return '<option value="'+cb.id+'" '+(P.src===cb.id?'selected':'')+'>'+esc(cb.name)+'</option>'}).join('')+'</select></label>';
   if(P.type==='servico'&&S.services.length)h+='<label>Usar um dos seus serviços<select data-pf="src"><option value="">Digitar manualmente</option>'+S.services.slice().sort(byName).map(function(sv){return '<option value="'+sv.id+'" '+(P.src===sv.id?'selected':'')+'>'+esc(sv.name)+'</option>'}).join('')+'</select></label>';
@@ -1617,9 +1725,9 @@ function viewPost(){
    +'<span style="font-size:13px;color:var(--mut)">Estilo</span><div class="pills">'+Object.keys(STYLES).map(function(k){return pillRadio('style',k,STYLES[k].label,P.style===k)}).join('')+'</div>'
    +'<label>Cor de destaque<span style="display:flex;gap:10px;align-items:center"><input type="color" data-pf="accent" value="'+(P.accent||STYLES[P.style].ac)+'" style="max-width:90px"><button type="button" class="chip" data-act="accentreset">Usar a cor do estilo</button></span></label>'
    +'</div>';
-  h+='<h2 class="sec">WhatsApp · ação do dia</h2><div class="card wacard"><p class="sub" style="margin-bottom:12px">Use esta arte no seu Status e mande a oferta direto para os clientes, com mensagem pronta.</p><div class="stack"><button class="btn wa" data-act="wastatus">'+I('camera')+'Postar no Status do WhatsApp</button><button class="btn gold" data-act="waclients">'+I('users')+'Enviar aos clientes</button></div></div>';
+  h+='</div><div class="col"><h2 class="sec">WhatsApp · ação do dia</h2><div class="card wacard"><p class="sub" style="margin-bottom:12px">Use esta arte no seu Status e mande a oferta direto para os clientes, com mensagem pronta.</p><div class="stack"><button class="btn wa" data-act="wastatus">'+I('camera')+'Postar no Status do WhatsApp</button><button class="btn gold" data-act="waclients">'+I('users')+'Enviar aos clientes</button></div></div>';
   h+='<h2 class="sec">Legenda do Instagram</h2><div class="card"><label style="margin:0">Texto pronto (você pode editar)<textarea data-pf="cap" rows="11">'+esc(P.caption)+'</textarea></label><div class="two" style="margin-top:10px"><button class="btn ghost" data-act="capnext">Outra versão</button><button class="btn ghost" data-act="capcopy">Copiar legenda</button></div>'+(P.format==='story'?'<p class="note" style="margin-top:10px">Story não tem legenda: use a arte e cole o texto só se for postar também no feed.</p>':'')+'</div>';
-  h+='<div class="stack" style="margin-top:14px"><button class="btn gold" data-act="postdl">Baixar imagem</button><button class="btn wa" data-act="postshare">Compartilhar / postar</button><a class="btn ig" href="https://www.instagram.com/" target="_blank" rel="noopener">'+I('insta')+'Abrir Instagram</a></div><p class="note" style="margin-top:10px;text-align:center">Passo a passo: baixe a imagem, copie a legenda, abra o Instagram e cole.</p>';
+  h+='<div class="stack" style="margin-top:14px"><button class="btn gold" data-act="postdl">Baixar imagem</button><button class="btn wa" data-act="postshare">Compartilhar / postar</button><a class="btn ig" href="https://www.instagram.com/" target="_blank" rel="noopener">'+I('insta')+'Abrir Instagram</a></div><p class="note" style="margin-top:10px;text-align:center">Passo a passo: baixe a imagem, copie a legenda, abra o Instagram e cole.</p></div></div>';
   return h;
 }
 
@@ -1655,14 +1763,14 @@ function storyBlob(cb){
 function shareFile(blob,name,text,fallback){
   var file;try{file=new File([blob],name,{type:'image/png'})}catch(e){file=null}
   var inFrame=false;try{inFrame=window.top!==window.self}catch(e){inFrame=true}
-  if(file&&!inFrame&&navigator.canShare&&navigator.canShare({files:[file]})){
+  if(file&&!inFrame&&!isPC()&&navigator.canShare&&navigator.canShare({files:[file]})){
     var d={files:[file]};if(text)d.text=text;
     navigator.share(d).catch(function(e){if(e&&e.name!=='AbortError')fallback()});
   }else fallback();
 }
 function sheetWaHow(blob,title,steps){
   var url=URL.createObjectURL(blob);
-  openSheet(title,'<img alt="Arte do post" src="'+url+'" style="width:100%;max-height:52vh;object-fit:contain;border-radius:12px;display:block;background:#000"><ol class="how">'+steps.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ol>');
+  openSheet(title,'<img alt="Arte do post" src="'+url+'" style="width:100%;max-height:52vh;object-fit:contain;border-radius:12px;display:block;background:#000">'+dlBtn(url)+'<ol class="how">'+steps.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ol>');
 }
 function sheetWaClients(){
   var P=ui.post;if(!P)return;
@@ -2096,7 +2204,7 @@ function getPostBlob(cb){
 }
 function sheetImage(blob){
   var url=URL.createObjectURL(blob);
-  openSheet('Salvar a imagem','<img alt="Arte do post" src="'+url+'" style="width:100%;border-radius:12px;display:block"><p class="note" style="margin-top:10px">Segure o dedo na imagem e escolha “Salvar imagem”. Depois é só postar no Instagram ou no WhatsApp.</p>');
+  openSheet('Salvar a imagem','<img alt="Arte do post" src="'+url+'" style="width:100%;border-radius:12px;'+(isPC()?'max-height:60vh;object-fit:contain;':'')+'display:block">'+dlBtn(url)+'<p class="note" style="margin-top:10px">'+(isPC()?'Depois':'Segure o dedo na imagem e escolha “Salvar imagem”. Depois')+' é só postar no Instagram ou no WhatsApp.</p>');
 }
 function nextArt(P){P.art=((+P.art||0)+1)%ARTS.length;S.settings.part=P.art;var A=artOf(P);
   if(A.L&&P.type!=='foto'&&P.type!=='antesdepois'){P.layout=A.L;S.settings.playout=A.L;var r=document.querySelector('input[data-pf=layout][value="'+A.L+'"]');if(r)r.checked=true}
@@ -2195,8 +2303,8 @@ var A={
       if(!b){toast('Não consegui gerar a imagem');return}
       var txt=waNoName(waMsg(P)).replace(/^Olá! 😊\n\n/,'');
       copyText(txt);
-      shareFile(b,'status-'+P.type+'.png','',function(){sheetWaHow(b,'Postar no Status',['Segure o dedo na imagem e escolha <b>Salvar imagem</b>.','Abra o WhatsApp → <b>Atualizações</b> → <b>Adicionar status</b>.','Escolha a imagem salva. O texto da oferta já está copiado: cole como legenda e publique.'])});
-      toast('Escolha o WhatsApp e depois “Meu status”. O texto já está copiado.');
+      shareFile(b,'status-'+P.type+'.png','',function(){sheetWaHow(b,'Postar no Status',[saveHow(),isPC()?'Abra o WhatsApp Web ou o aplicativo do WhatsApp e entre em <b>Status</b>.':'Abra o WhatsApp → <b>Atualizações</b> → <b>Adicionar status</b>.','Escolha a imagem salva. O texto da oferta já está copiado: cole como legenda e publique.'])});
+      toast(isPC()?'O texto já está copiado.':'Escolha o WhatsApp e depois “Meu status”. O texto já está copiado.');
     };
     if(P.sblob)go(P.sblob);else storyBlob(go);
   },
@@ -2206,11 +2314,11 @@ var A={
   wafile:function(){
     var f=$('#waForm'),txt=waNoName(f?f.elements.msg.value:''),P=ui.post;
     copyText(txt);
-    getPostBlob(function(b){shareFile(b,'oferta-'+P.type+'.png',txt,function(){sheetWaHow(b,'Enviar com a arte',['Segure o dedo na imagem e escolha <b>Salvar imagem</b>.','No WhatsApp, abra a conversa (ou uma lista de transmissão) e anexe a imagem.','A mensagem já está copiada: cole junto e envie.'])})});
+    getPostBlob(function(b){shareFile(b,'oferta-'+P.type+'.png',txt,function(){sheetWaHow(b,'Enviar com a arte',[saveHow(),'No WhatsApp, abra a conversa (ou uma lista de transmissão) e anexe a imagem.','A mensagem já está copiada: cole junto e envie.'])})});
   },
   postshare:function(){
     var P=ui.post,b=P.blob;
-    if(!b){getPostBlob(function(x){sheetImage(x)});return}
+    if(!b||isPC()){getPostBlob(function(x){copyText(P.caption);sheetImage(x);toast('Legenda copiada ✓')});return}
     var file=new File([b],'post-'+P.type+'.png',{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
       copyText(P.caption);toast('Legenda copiada. Escolha o Instagram e cole.');
@@ -2263,7 +2371,13 @@ document.addEventListener('click',function(e){
   var a=el.dataset.act;
   if(A[a])A[a](el,e);
 });
-document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeSheet();return}
+  var w=$('#sheetwrap');if(e.key!=='Tab'||!w)return; // o Tab fica dentro da janela aberta
+  var fs=Array.prototype.filter.call(w.querySelectorAll('button,a[href],input,select,textarea,summary'),function(x){return !x.disabled&&x.getClientRects().length});
+  if(!fs.length)return;
+  var a=document.activeElement,i=fs.indexOf(a),last=fs.length-1;
+  if(e.shiftKey?i<=0:(i<0||i===last)){e.preventDefault();fs[e.shiftKey?last:0].focus()}
+});
 document.addEventListener('input',function(e){
   var t=e.target;
   if(t.dataset&&t.dataset.pf&&t.type!=='file'){postInput(t);return}
@@ -2459,7 +2573,7 @@ window.addEventListener('online',function(){if(S.settings.gd&&S.settings.gdPend)
 window.addEventListener('hashchange',function(){closeSheet();if(!handleHash()){BK={day:null,time:null,month:null};render()}});
 render();
 if(!bookingData()&&!handleHash()&&!S.settings.shop&&!S.clients.length){
-  openSheet('Bem-vindo ao '+APP_NAME,'<form novalidate data-form="welcome"><p class="sub" style="margin-bottom:12px">Agenda, clientes, pacotes mensais, lembretes de retorno, combos e posts para a sua barbearia. Vamos começar:</p><label>Nome da barbearia<input name="shop" maxlength="40" placeholder="Ex.: Barbearia do Zé" autocomplete="off"></label><label>Seu nome<input name="owner" maxlength="40" placeholder="Ex.: José" autocomplete="off"></label><div class="stack"><button class="btn gold" type="button" data-act="welcome">Começar</button><button class="linkbtn" type="button" data-act="restoreopen">Já usa o '+APP_NAME+'? Trazer meus dados</button></div></form>');
+  openSheet('Bem-vindo ao '+APP_NAME,'<form novalidate data-form="welcome"><p class="sub" style="margin-bottom:12px">Agenda, clientes, pacotes mensais, lembretes de retorno, combos e posts para a sua barbearia. Vamos começar:</p><label>Nome da barbearia<input name="shop" maxlength="40" placeholder="Ex.: Barbearia do Zé" autocomplete="off"></label><label>Seu nome<input name="owner" maxlength="40" placeholder="Ex.: José" autocomplete="off"></label><div class="stack"><button class="btn gold" type="submit">Começar</button><button class="linkbtn" type="button" data-act="restoreopen">Já usa o '+APP_NAME+'? Trazer meus dados</button></div></form>');
 }
 })();
 </script>
