@@ -82,6 +82,9 @@ h2.sec small{text-transform:none;letter-spacing:0;font-weight:500}
 .btn.gold{background:linear-gradient(135deg,#e2c271,var(--gold));color:var(--on-gold);border:0;box-shadow:0 6px 18px rgba(199,156,62,.35)}
 .btn.wa{background:var(--wa);color:var(--on-wa);border:0}
 .btn.ghost{background:transparent}
+a.btn{color:var(--txt)}
+.btn.ig{background:var(--acc-soft);color:var(--gold2);border-color:var(--gold)}
+.btn.ig:hover{filter:brightness(1.04)}
 .btn.danger{color:var(--red);border-color:var(--red-soft)}
 .btn.disabled{opacity:.45;pointer-events:none}
 .btn.dis{opacity:.5}
@@ -456,6 +459,7 @@ var ICO={
   users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.3c2.1.7 3.5 2.6 3.5 5.7"/>',
   userplus:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M19 8v6M16 11h6"/>',
   scissors:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9"/><path d="M14.5 14.5 20 20"/><path d="M8.1 8.1 12 12"/>',
+  insta:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.8h.01"/>',
   camera:'<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',
   sliders:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   tag:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
@@ -1615,7 +1619,7 @@ function viewPost(){
    +'</div>';
   h+='<h2 class="sec">WhatsApp · ação do dia</h2><div class="card wacard"><p class="sub" style="margin-bottom:12px">Use esta arte no seu Status e mande a oferta direto para os clientes, com mensagem pronta.</p><div class="stack"><button class="btn wa" data-act="wastatus">'+I('camera')+'Postar no Status do WhatsApp</button><button class="btn gold" data-act="waclients">'+I('users')+'Enviar aos clientes</button></div></div>';
   h+='<h2 class="sec">Legenda do Instagram</h2><div class="card"><label style="margin:0">Texto pronto (você pode editar)<textarea data-pf="cap" rows="11">'+esc(P.caption)+'</textarea></label><div class="two" style="margin-top:10px"><button class="btn ghost" data-act="capnext">Outra versão</button><button class="btn ghost" data-act="capcopy">Copiar legenda</button></div>'+(P.format==='story'?'<p class="note" style="margin-top:10px">Story não tem legenda: use a arte e cole o texto só se for postar também no feed.</p>':'')+'</div>';
-  h+='<div class="stack" style="margin-top:14px"><button class="btn gold" data-act="postdl">Baixar imagem</button><button class="btn wa" data-act="postshare">Compartilhar / postar</button><a class="btn ghost" href="https://www.instagram.com/" target="_blank" rel="noopener">Abrir Instagram</a></div><p class="note" style="margin-top:10px;text-align:center">Passo a passo: baixe a imagem, copie a legenda, abra o Instagram e cole.</p>';
+  h+='<div class="stack" style="margin-top:14px"><button class="btn gold" data-act="postdl">Baixar imagem</button><button class="btn wa" data-act="postshare">Compartilhar / postar</button><a class="btn ig" href="https://www.instagram.com/" target="_blank" rel="noopener">'+I('insta')+'Abrir Instagram</a></div><p class="note" style="margin-top:10px;text-align:center">Passo a passo: baixe a imagem, copie a legenda, abra o Instagram e cole.</p>';
   return h;
 }
 
