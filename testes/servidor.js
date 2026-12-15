@@ -14,7 +14,11 @@ function iniciar(porta) {
       const arq = path.resolve(ROOT, '.' + p);
       if (!arq.startsWith(ROOT) || arq.startsWith(__dirname)) { res.writeHead(404); return res.end(); }
       fs.readFile(arq, (err, buf) => {
-        if (err) { res.writeHead(404); return res.end(); }
+        if (err) {
+          // como no GitHub Pages: endereço que não existe mostra o 404.html, que é uma cópia do app
+          res.writeHead(404, { 'Content-Type': TYPES['.html'] });
+          return res.end(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace('<html ', '<html data-rota="nome" '));
+        }
         res.writeHead(200, { 'Content-Type': TYPES[path.extname(arq)] || 'application/octet-stream' });
         res.end(buf);
       });

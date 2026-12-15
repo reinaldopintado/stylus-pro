@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>
+// 404.html é uma cópia deste arquivo (marcada com data-rota): faz /nome-da-barbearia abrir o app. Aqui só arruma "/nome/" e "/nome/outro".
+if(document.documentElement.hasAttribute('data-rota')){var rp='/'+location.pathname.split('/').filter(Boolean)[0];if(rp!==location.pathname)location.replace(rp+location.search+location.hash)}
+</script>
 <title>Stylus Pro</title>
 <meta name="claude:search" content="Stylus Pro: aplicativo de celular e computador para barbearias, com agenda mensal, link de horários livres enviado pelo WhatsApp para o cliente escolher dia e hora, lista de clientes com WhatsApp, pacote mensal com cortes ilimitados e mensalidade cobrada por Pix copia e cola, lembrete de retorno, combos, posts de Instagram e ações do dia para o WhatsApp. Visual claro e premium com dourado.">
 <meta name="theme-color" content="#f6f3ee">
@@ -160,6 +164,11 @@ label{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-botto
 .chk input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--gold)}
 .err{color:var(--red);font-size:14px;min-height:0;margin:-4px 0 10px}
 .err:empty{display:none}
+.slug{display:flex;align-items:center;margin-top:6px;background:var(--card2);border:1px solid var(--line);border-radius:12px;transition:border-color .15s,box-shadow .15s}
+.slug:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px rgba(199,156,62,.22)}
+.slug span{flex:none;padding-left:14px;font-size:14px;color:var(--mut)}
+.slug input{flex:1;min-width:0;margin:0;border:0;background:none;padding-left:1px;font-weight:600;color:var(--txt)}.slug input:focus{box-shadow:none}
+.sluglong .slug{flex-direction:column;align-items:stretch}.sluglong .slug span{padding:8px 14px 0}.sluglong .slug input{padding:2px 14px 8px;min-height:34px}
 .hint{font-size:13px;color:var(--mut);margin:-4px 0 12px}
 .badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--card2);color:var(--mut)}
 .badge.red{background:var(--red-soft);color:var(--red)}.badge.gold{background:var(--acc-soft);color:var(--gold2)}.badge.green{background:var(--green-soft);color:var(--green)}
@@ -725,6 +734,7 @@ function viewSettings(){
   var s=S.settings,opt=function(v,l,cur){return '<option value="'+v+'" '+(v===cur?'selected':'')+'>'+l+'</option>'};
   var h='<header class="top"><button class="icon" data-act="nav" data-view="home" aria-label="Voltar">'+I('back')+'</button><div class="grow"><p class="eyebrow">Ajustes</p><h1>Configurações</h1></div></header>';
   var top=h;h='<form novalidate data-form="settings" class="card"><label>Nome da barbearia<input name="shop" maxlength="40" value="'+esc(s.shop)+'" placeholder="Ex.: Barbearia do Zé" autocomplete="off"></label>'
+   +slugField(mySlug(),s.slug==null||mySlug()===slugify(s.shop))+'<p class="hint">É o endereço que vai nas mensagens para os seus clientes. Para eles marcarem horário, envie por Agenda → Enviar horários.</p><button class="btn ghost" type="button" data-act="copyslug" style="margin-bottom:14px">Copiar meu link</button>'
    +'<label>Seu nome<input name="owner" maxlength="40" value="'+esc(s.owner)+'" placeholder="Ex.: José" autocomplete="off"></label>'
 
    +'<div class="two"><label>Cidade (para o Pix)<input name="city" maxlength="15" value="'+esc(s.city)+'" placeholder="Ex.: Anastácio" autocomplete="off"></label><label>DDD padrão<input name="ddd" inputmode="numeric" maxlength="2" value="'+esc(s.ddd)+'"></label></div>'
@@ -746,7 +756,7 @@ function viewSettings(){
    +((S.clients.some(function(c){return c.demo})||S.services.some(function(x){return x.demo})||S.plans.some(function(x){return x.demo}))?'<button class="btn ghost" data-act="rmdemo">Remover exemplos</button>':'')
    +'<button class="btn ghost danger" data-act="wipe">Apagar todos os dados</button></div>';
   if(deferredPrompt)h+='<button class="btn gold" data-act="install" style="margin-top:14px">Instalar app no '+dev()+'</button>';
-  h+='<p class="note" style="text-align:center;margin-top:18px">'+APP_NAME+' · v2.6 · Barbearias<br>por Reinaldo Pintado @reinaldojun1or<br>'+(isPC()?'Dica: no Chrome ou no Edge, instale o app para abrir direto da área de trabalho.':'Dica: no iPhone, use Compartilhar → Adicionar à Tela de Início.')+'</p>';
+  h+='<p class="note" style="text-align:center;margin-top:18px">'+APP_NAME+' · v2.7 · Barbearias<br>por Reinaldo Pintado @reinaldojun1or<br>'+(isPC()?'Dica: no Chrome ou no Edge, instale o app para abrir direto da área de trabalho.':'Dica: no iPhone, use Compartilhar → Adicionar à Tela de Início.')+'</p>';
   return top+two(left,h,'flush');
 }
 /* ---------- agenda ---------- */
@@ -773,7 +783,29 @@ function freeSlots(iso){
 function apptName(a){var c=a.clientId&&getClient(a.clientId);return c?c.name:(a.name||'Cliente')}
 function b64e(x){return btoa(unescape(encodeURIComponent(x))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function b64d(x){x=x.replace(/-/g,'+').replace(/_/g,'/');while(x.length%4)x+='=';return decodeURIComponent(escape(atob(x)))}
-function appBase(){var u=String(S.settings.appUrl||'').trim();return (u||location.href).replace(/#.*$/,'')}
+/* link com o nome da barbearia: site.com/barbearia-do-ze (o nome é só o endereço; os dados continuam em cada aparelho) */
+var SLUG_NO=/^(index|privacidade|manifest|sw|404)$/;
+function slugify(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' e ').replace(/[^a-z0-9]+/g,'-').replace(/^-+/,'').slice(0,40).replace(/-+$/,'')}
+function mySlug(){var s=S.settings,v=s.slug==null?slugify(s.shop):slugify(s.slug);return SLUG_NO.test(v)?'':v} // sem escolha própria, acompanha o nome da barbearia
+function siteRoot(){return location.href.replace(/[?#].*$/,'').replace(/[^\/]*$/,'')}
+function slugHost(){return siteRoot().replace(/^https?:\/\//,'')}
+function pathSlug(){var m=/\/([^\/.]+)$/.exec(location.pathname),v='';try{v=m?slugify(decodeURIComponent(m[1])):''}catch(e){}return SLUG_NO.test(v)?'':v}
+function slugName(v){return v.split('-').map(function(w,i){return i&&/^(de|da|do|das|dos|e)$/.test(w)?w:ucf(w)}).join(' ')}
+function appBase(){
+  var u=String(S.settings.appUrl||'').trim().replace(/#.*$/,'');
+  return u&&u.indexOf(location.origin+'/')!==0&&u!==location.origin?u:siteRoot()+mySlug(); // endereço próprio informado em Horário de trabalho vale como está
+}
+function slugField(v,auto){
+  var long=slugHost().length>16;
+  return '<div'+(long?' class="sluglong"':'')+'><label>Seu link<span class="slug"><span>'+esc(slugHost())+'</span><input name="slug" maxlength="40" value="'+esc(v)+'" data-auto="'+(auto?1:'')+'" placeholder="barbearia-do-ze" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url"></span></label></div>';
+}
+function visitPage(){return !!pathSlug()&&!ui.owner&&!S.settings.shop&&!S.clients.length} // alguém de fora abriu o link da barbearia
+function viewVisit(){
+  var n=slugName(pathSlug());try{document.title=n}catch(e){}
+  return '<div class="bk"><header class="top"><div class="grow"><p class="eyebrow">Agendamento</p><h1>'+esc(n)+'</h1></div></header>'
+   +'<div class="card stack"><p><b>Quer marcar um horário?</b></p><p class="sub">Peça à barbearia, pelo WhatsApp, o link com os horários livres. Você escolhe o dia e a hora e o pedido vai direto para ela.</p></div>'
+   +'<p class="note" style="text-align:center;margin-top:22px">É o dono da barbearia?</p><button class="btn ghost" data-act="imowner">Entrar no '+APP_NAME+'</button></div>';
+}
 function linkWorks(){
   if(S.settings.appUrl)return /^https?:\/\//i.test(S.settings.appUrl);
   try{if(window.top!==window.self)return false}catch(e){return false}
@@ -971,6 +1003,7 @@ function render(keepScroll){
   ui.typing='';
   var bk=bookingData();if(!bk)try{document.title=APP_NAME}catch(e){}
   if(bk){document.documentElement.setAttribute('data-theme','light');document.body.classList.add('bkmode');$('#app').innerHTML=viewBooking(bk);$('#tabs').hidden=true;$('#fab').hidden=true;if(!keepScroll)window.scrollTo(0,0);return}
+  if(visitPage()){document.documentElement.setAttribute('data-theme','light');document.body.classList.add('bkmode');$('#app').innerHTML=viewVisit();$('#tabs').hidden=true;$('#fab').hidden=true;return}
   document.body.classList.remove('bkmode');$('#tabs').hidden=false;
   ensureCharges();
   var act=document.activeElement,key=DESK.matches&&act&&act!==document.body?focusKey(act):'';
@@ -2463,6 +2496,12 @@ var A={
   sharesl:function(el){sheetShare(el.dataset.id)},
   shdays:function(el){ui.shDays=+el.dataset.k;var f=$('#shareForm'),to=f?f.elements.to.value:'';sheetShare(to)},
   shcopy:function(){copyText(shareText()).then(function(ok){toast(ok?'Mensagem copiada ✓ Cole no WhatsApp ou Status':'Não consegui copiar.')})},
+  imowner:function(){ui.owner=true;render();sheetWelcome()},
+  copyslug:function(){
+    var f=$('form[data-form=settings]');if(!slugOk(f))return;
+    var v=slugify(f.elements.slug.value);f.elements.slug.value=v;if(v!==mySlug()){S.settings.slug=v;save()} // copiar já deixa o link valendo
+    copyText(appBase()).then(function(ok){toast(ok?'Link copiado ✓':'Não consegui copiar. Segure o dedo no link para copiar.')});
+  },
   previewbook:function(){try{sessionStorage.setItem('bkprev','1')}catch(e){}BK={day:null,time:null,month:null};closeSheet();location.hash='#agendar='+packBook(slotsPayload(ui.shDays||7).p);render()},
   bkexit:function(){try{sessionStorage.removeItem('bkprev')}catch(e){}try{history.replaceState(null,'',location.href.replace(/#.*$/,''))}catch(e){location.hash=''}ui.view='agenda';render()},
   bkday:function(el){BK.day=el.dataset.d;BK.time=null;BK.month=BK.day.slice(0,7);render(true)},
@@ -2540,7 +2579,7 @@ var A={
   copypix:function(){var st=chargeState(),m=buildMsg(st.c,st.tone,st.mode,true);if(!m.pix){toast('Cadastre sua chave Pix em Config');return}copyText(m.pix).then(function(ok){toast(ok?'Pix copia e cola copiado ✓':'Não consegui copiar.')})},
   demo:function(){loadDemo();ui.view='home';render();toast('Exemplos carregados')},
   rmdemo:function(){var ids=S.clients.filter(function(c){return c.demo}).map(function(c){return c.id});S.clients=S.clients.filter(function(c){return !c.demo});S.tx=S.tx.filter(function(t){return ids.indexOf(t.clientId)<0});S.services=S.services.filter(function(x){return !x.demo});S.combos=S.combos.filter(function(x){return !x.demo});if(S.settings.agWaDemo){S.settings.agWa='';delete S.settings.agWaDemo}S.plans=S.plans.filter(function(x){return !x.demo});S.appts=(S.appts||[]).filter(function(a){return ids.indexOf(a.clientId)<0});pruneCombos();save();render(true);toast('Exemplos removidos')},
-  wipe:function(){confirmBox('Apagar TODOS os clientes, lançamentos e configurações deste aparelho?','Apagar tudo',function(){S=defaults();tokSet('',0);basesClear();ls('stylus_devs',null);save();ui.view='home';render();toast('Dados apagados')})},
+  wipe:function(){confirmBox('Apagar TODOS os clientes, lançamentos e configurações deste aparelho?','Apagar tudo',function(){S=defaults();ui.owner=true;tokSet('',0);basesClear();ls('stylus_devs',null);save();ui.view='home';render();toast('Dados apagados')})},
   copybackup:function(){copyText(JSON.stringify(S)).then(function(ok){if(ok)markBackup('texto');toast(ok?'Cópia copiada ✓ Cole em um lugar seguro':'Não consegui copiar o backup.')})},
   dlbackup:function(){saveBackupFile()},
   dlxlsx:function(){saveXlsx()},
@@ -2570,8 +2609,11 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeSheet(
   var a=document.activeElement,i=fs.indexOf(a),last=fs.length-1;
   if(e.shiftKey?i<=0:(i<0||i===last)){e.preventDefault();fs[e.shiftKey?last:0].focus()}
 });
+function slugOk(f){if(!SLUG_NO.test(slugify(f.elements.slug.value)))return true;err(f,'Esse link já é usado pelo app. Escolha outro nome.');return false}
 document.addEventListener('input',function(e){
   var t=e.target;
+  if(t.name==='slug'){var v=slugify(t.value)+(/[^A-Za-z0-9À-ÿ]$/.test(t.value)&&slugify(t.value)?'-':'');if(v!==t.value)t.value=v;t.dataset.auto=v?'':'1'}
+  if(t.name==='shop'&&t.form&&t.form.elements.slug&&t.form.elements.slug.dataset.auto)t.form.elements.slug.value=slugify(t.value); // o link acompanha o nome até o dono mudar
   if(t.closest&&t.closest('#app form[data-form]'))ui.typing=ui.view;
   if(t.dataset&&t.dataset.pf&&t.type!=='file'){postInput(t);return}
   if(t.closest&&t.closest('#shareForm')){refreshShare();return}
@@ -2704,7 +2746,8 @@ var H={
       if(!ok)return err(f,type==='phone'?'Celular inválido. Use DDD + número.':type==='cpf'?'CPF (11 dígitos) ou CNPJ (14 dígitos) inválido.':type==='email'?'E-mail inválido.':'Chave aleatória inválida.');
     }
     if(ddd.length!==2)return err(f,'Informe o DDD com 2 dígitos.');
-    Object.assign(s,{shop:String(fd.get('shop')).trim(),owner:String(fd.get('owner')).trim(),city:String(fd.get('city')).trim(),ddd:ddd,pixType:type,pixKey:key,tone:fd.get('tone'),planDay:+fd.get('planDay')||10,ret:+fd.get('ret')||30,theme:fd.get('theme')==='dark'?'dark':'light'});
+    if(!slugOk(f))return;
+    Object.assign(s,{slug:slugify(fd.get('slug')),shop:String(fd.get('shop')).trim(),owner:String(fd.get('owner')).trim(),city:String(fd.get('city')).trim(),ddd:ddd,pixType:type,pixKey:key,tone:fd.get('tone'),planDay:+fd.get('planDay')||10,ret:+fd.get('ret')||30,theme:fd.get('theme')==='dark'?'dark':'light'});
     save();err(f,'');render(true);toast('Configurações salvas ✓');
   },
   service:function(f){
@@ -2727,7 +2770,7 @@ var H={
   },
   igprofile:function(f){var fd=new FormData(f);S.settings.ig=String(fd.get('ig')||'').trim().replace(/^@/,'').replace(/[^A-Za-z0-9._]/g,'');save();render(true);toast('Perfil salvo ✓')},
   charge:function(){},
-  welcome:function(f){var fd=new FormData(f);S.settings.shop=String(fd.get('shop')||'').trim();S.settings.owner=String(fd.get('owner')||'').trim();save();closeSheet();render()}
+  welcome:function(f){var fd=new FormData(f);if(!slugOk(f))return;ui.owner=true;S.settings.slug=slugify(fd.get('slug'));S.settings.shop=String(fd.get('shop')||'').trim();S.settings.owner=String(fd.get('owner')||'').trim();save();closeSheet();render()}
 };
 document.addEventListener('submit',function(e){var f=e.target;e.preventDefault();var h=H[f.dataset.form];if(h)h(f)});
 
@@ -2776,8 +2819,10 @@ window.addEventListener('online',gdTick);
 window.addEventListener('offline',cloudBar);
 window.addEventListener('hashchange',function(){closeSheet();if(!handleHash()){BK={day:null,time:null,month:null};render()}});
 render();setTimeout(gdTick,800);
-if(!bookingData()&&!handleHash()&&!S.settings.shop&&!S.clients.length){
-  openSheet('Bem-vindo ao '+APP_NAME,'<form novalidate data-form="welcome"><p class="sub" style="margin-bottom:12px">Agenda, clientes, pacotes mensais, lembretes de retorno, combos e posts para a sua barbearia. Vamos começar:</p><label>Nome da barbearia<input name="shop" maxlength="40" placeholder="Ex.: Barbearia do Zé" autocomplete="off"></label><label>Seu nome<input name="owner" maxlength="40" placeholder="Ex.: José" autocomplete="off"></label><div class="stack"><button class="btn gold" type="submit">Começar</button><button class="linkbtn" type="button" data-act="restoreopen">Já usa o '+APP_NAME+'? Trazer meus dados</button></div></form>');
+if(!bookingData()&&!handleHash()&&!S.settings.shop&&!S.clients.length&&!visitPage())sheetWelcome();
+function sheetWelcome(){
+  var p=pathSlug(),n=p?slugName(p):'';
+  openSheet('Bem-vindo ao '+APP_NAME,'<form novalidate data-form="welcome"><p class="sub" style="margin-bottom:12px">Agenda, clientes, pacotes mensais, lembretes de retorno, combos e posts para a sua barbearia. Vamos começar:</p><label>Nome da barbearia<input name="shop" maxlength="40" placeholder="Ex.: Barbearia do Zé" autocomplete="off" value="'+esc(n)+'"></label>'+'<label>Seu nome<input name="owner" maxlength="40" placeholder="Ex.: José" autocomplete="off"></label>'+slugField(p,!p)+'<p class="err" role="alert"></p><div class="stack"><button class="btn gold" type="submit">Começar</button><button class="linkbtn" type="button" data-act="restoreopen">Já usa o '+APP_NAME+'? Trazer meus dados</button></div></form>');
 }
 })();
 </script>
