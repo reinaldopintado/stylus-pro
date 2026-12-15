@@ -100,6 +100,7 @@ h2.sec small{text-transform:none;letter-spacing:0;font-weight:500}
 .steps{margin-bottom:6px}
 .step{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:56px;color:var(--txt)}
 .step .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--acc-soft);color:var(--gold2);font-weight:700;flex:none}
+.step .mid{flex:1;min-width:0}
 .step b{display:block;font-weight:600;font-size:15px}.step small{display:block;color:var(--mut);font-size:13px}
 .step.ok{opacity:.6}.step.ok .n{background:var(--green-soft);color:var(--green)}.step.ok b{text-decoration:line-through}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px;box-shadow:var(--shadow)}
@@ -199,10 +200,10 @@ b.t{font-size:17px;font-weight:600}
 .tcard .ic{width:40px;height:40px;border-radius:12px;background:var(--acc-soft);color:var(--gold2);display:grid;place-items:center;margin-bottom:6px}
 .tcard b{font-weight:600;font-size:15px;line-height:1.3}
 .tcard span{font-size:13px;color:var(--mut);line-height:1.35}
-.today{width:100%;display:flex;gap:14px;align-items:center;text-align:left;margin-bottom:10px;background:linear-gradient(135deg,var(--hero2),var(--hero1));color:var(--hero-txt);border:0;box-shadow:var(--shadow-lg)}
-.today .ic{width:52px;height:52px;border-radius:16px;background:rgba(236,201,111,.18);color:var(--hero-num);display:grid;place-items:center;flex:none}
-.today b{display:block;font-size:16px;font-weight:600}
-.today small{display:block;color:var(--hero-mut);font-size:13px;margin-top:2px}
+.postday{width:100%;display:flex;gap:14px;align-items:center;text-align:left;margin-bottom:10px;background:linear-gradient(135deg,var(--hero2),var(--hero1));color:var(--hero-txt);border:0;box-shadow:var(--shadow-lg)}
+.postday .ic{width:52px;height:52px;border-radius:16px;background:rgba(236,201,111,.18);color:var(--hero-num);display:grid;place-items:center;flex:none}
+.postday b{display:block;font-size:16px;font-weight:600}
+.postday small{display:block;color:var(--hero-mut);font-size:13px;margin-top:2px}
 details.card summary{font-weight:600;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
 details.card summary::-webkit-details-marker{display:none}
 details.card summary::after{content:'';width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translateY(-3px);transition:transform .2s}
@@ -1569,7 +1570,7 @@ function newPost(type){
 function viewPosts(){
   var s=S.settings,wd=new Date().getDay(),td=WEEK[wd],TT=PTYPES[td[1]];
   var h='<header class="top"><div class="grow"><p class="eyebrow">Instagram</p><h1>Posts</h1></div></header>';
-  h+='<h2 class="sec" style="margin-top:4px">Para postar hoje</h2><button class="card today" data-act="newpost" data-id="'+td[1]+'"><span class="ic">'+I(PICO[td[1]],26)+'</span><span><b>'+td[0]+': '+TT.label+'</b><small>'+TT.desc+'. Toque para criar.</small></span></button>';
+  h+='<h2 class="sec" style="margin-top:4px">Para postar hoje</h2><button class="card postday" data-act="newpost" data-id="'+td[1]+'"><span class="ic">'+I(PICO[td[1]],26)+'</span><span><b>'+td[0]+': '+TT.label+'</b><small>'+TT.desc+'. Toque para criar.</small></span></button>';
   h+='<div class="chips" aria-label="Plano da semana">'+[1,2,3,4,5,6,0].map(function(d){var w=WEEK[d];return '<button class="chip'+(d===wd?' on':'')+'" data-act="newpost" data-id="'+w[1]+'">'+w[0].slice(0,3)+' · '+PTYPES[w[1]].short+'</button>'}).join('')+'</div>';
   h+='<h2 class="sec">Criar post</h2><div class="tgrid">'+Object.keys(PTYPES).map(function(k){var T=PTYPES[k];return '<button class="tcard" data-act="newpost" data-id="'+k+'"><span class="ic">'+I(PICO[k])+'</span><b>'+T.label+'</b><span>'+T.desc+'</span></button>'}).join('')+'</div>';
   h+='<details class="card" style="margin-top:16px" '+((!s.ig||ui.profOpen)?'open':'')+'><summary>Seu perfil no Instagram</summary><form novalidate data-form="igprofile"><p class="sub" style="margin-bottom:10px">Aparece na arte e na legenda de todos os posts.</p>'
