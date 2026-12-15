@@ -6,6 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const { execFileSync } = require('child_process');
 const { iniciar } = require('./servidor');
+const { driveFalso, loginFalso } = require('./drive-falso');
 const PORTA = +process.env.PORTA || 8765;
 const ALVO = process.env.URL ? process.env.URL.replace(/\/?$/, '/') : '';
 const BASE = ALVO || `http://127.0.0.1:${PORTA}/`;
@@ -21,62 +22,6 @@ function lerPlanilha(arq) {
   const py = 'import json,sys,openpyxl\nwb=openpyxl.load_workbook(sys.argv[1])\nout={}\nfor ws in wb.worksheets:\n  out[ws.title]=[[c.value for c in r] for r in ws.iter_rows()]\nprint(json.dumps(out,ensure_ascii=True,default=str))';
   return JSON.parse(execFileSync('python', ['-I', '-c', py, arq], { encoding: 'utf8' }));
 }
-
-// Google Drive falso, guardado na memória do teste
-function driveFalso() {
-  const D = { files: {}, seq: 0, log: [] };
-  D.handler = async (route) => {
-    const req = route.request(), u = new URL(req.url()), m = req.method();
-    D.log.push(m + ' ' + u.pathname + (u.searchParams.get('uploadType') ? '?' + u.searchParams.get('uploadType') : ''));
-    const tk = (req.headers()['authorization'] || '').replace(/^Bearer /, '');
-    if (!/^tok\d+$/.test(tk) || +tk.slice(3) < (D.validoDesde || 0)) return route.fulfill({ status: 401, body: '{}' }); // login vencido
-    const json = (o, st) => route.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(o) });
-    const now = () => new Date().toISOString();
-    if (u.pathname === '/drive/v3/about') return json({ user: { emailAddress: 'barbeiro@gmail.com' } });
-    if (u.pathname === '/drive/v3/files' && m === 'GET') {
-      const q = u.searchParams.get('q') || '';
-      let l = Object.values(D.files).filter(f => !f.trashed);
-      const tipo = /value='([^']+)'/.exec(q);
-      if (tipo) l = l.filter(f => f.appProperties && f.appProperties.stylus === tipo[1]);
-      else if (q.includes('folder')) l = l.filter(f => f.mimeType === 'application/vnd.google-apps.folder' && f.name === 'Stylus Pro');
-      return json({ files: l.map(f => ({ id: f.id, name: f.name, modifiedTime: f.modifiedTime })) });
-    }
-    if (u.pathname === '/drive/v3/files' && m === 'POST') {
-      const meta = JSON.parse(req.postData()); const id = 'f' + (++D.seq);
-      D.files[id] = Object.assign({ id, modifiedTime: now() }, meta); return json({ id });
-    }
-    if (u.pathname === '/upload/drive/v3/files' && m === 'POST') {
-      const ct = req.headers()['content-type'] || '', bd = /boundary=(.+)$/.exec(ct)[1];
-      const raw = req.postDataBuffer().toString('latin1'), parts = raw.split('--' + bd).slice(1, -1);
-      const corpo = p => p.slice(p.indexOf('\r\n\r\n') + 4, p.length - 2);
-      const meta = JSON.parse(Buffer.from(corpo(parts[0]), 'latin1').toString('utf8'));
-      const id = 'f' + (++D.seq);
-      D.files[id] = Object.assign({ id, modifiedTime: now(), content: Buffer.from(corpo(parts[1]), 'latin1') }, meta);
-      return json({ id });
-    }
-    let mm = /^\/upload\/drive\/v3\/files\/([^/]+)$/.exec(u.pathname);
-    if (mm && m === 'PATCH') {
-      const f = D.files[mm[1]]; if (!f) return json({ error: 'not found' }, 404);
-      f.content = req.postDataBuffer(); f.modifiedTime = now(); return json({ id: f.id });
-    }
-    mm = /^\/drive\/v3\/files\/([^/]+)$/.exec(u.pathname);
-    if (mm && m === 'GET' && u.searchParams.get('alt') === 'media') {
-      const f = D.files[mm[1]]; if (!f) return route.fulfill({ status: 404, body: '' });
-      return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: f.content });
-    }
-    return route.fulfill({ status: 400, body: '{"error":"rota não simulada"}' });
-  };
-  D.porNome = n => Object.values(D.files).find(f => f.name === n && !f.trashed);
-  return D;
-}
-const loginFalso = () => {
-  window.STYLUS_GCID = 'teste.apps.googleusercontent.com';
-  window.__auth = [];
-  window.google = { accounts: { oauth2: {
-    initTokenClient: cfg => ({ requestAccessToken: o => { window.__auth.push(o); setTimeout(() => cfg.callback({ access_token: 'tok' + Date.now(), expires_in: window.__exp || 3600 }), 20); } }),
-    revoke: (t, cb) => cb && cb()
-  } } };
-};
 
 (async () => {
   const srv = ALVO ? null : await iniciar(PORTA);
@@ -247,7 +192,7 @@ const loginFalso = () => {
     await config(page);
     await page.getByRole('button', { name: 'Ligar com minha conta Google' }).click();
     await page.waitForTimeout(800);
-    ok((await sheet(page).textContent()).includes('Qual você quer manter'), 'pergunta qual cópia manter');
+    ok((await sheet(page).textContent()).includes('O que você quer fazer') && await sheet(page).getByRole('button', { name: /Juntar os dois/ }).isVisible(), 'pergunta o que fazer com as duas cópias');
     const antes = JSON.parse(D.porNome('Stylus Pro - cópia de segurança.json').content.toString('utf8')).clients.length;
     ok(antes === 4, 'Drive não foi sobrescrito antes da escolha', antes);
     await sheet(page).getByRole('button', { name: 'Manter os dados deste celular' }).click();

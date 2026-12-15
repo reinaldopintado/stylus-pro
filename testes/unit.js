@@ -7,7 +7,7 @@ const PORTA = +process.env.PORTA || 8765;
 const ALVO = process.env.URL ? process.env.URL.replace(/\/?$/, '/') : ''; // URL=https://... testa o site publicado
 const BASE = ALVO || `http://127.0.0.1:${PORTA}/`;
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const EXPOSE = `window.__T={parseMoney,waNumber,phoneFmt,pixPayload,crc16,pixKeyNorm,parseReq,packBook,unpackBook,slotsPayload,bookAvail,clientDebts,clientInfo,ensureCharges,buildMsg,first,initials,addDays,diffDays,freeSlots,daySlots,usage,retDaysFor,visitInfo,makeCaption,waMsg,parseRows,b64e,b64d,monShift,nextPeriod,todayISO,money,stats,dueReturns,bookingData,getS:function(){return S},setS:function(x){S=x},defaults,loadDemo,save,suggestedCatalog};\n})();\n</script>`;
+const EXPOSE = `window.__T={mergeDocs,canonDoc,parseMoney,waNumber,phoneFmt,pixPayload,crc16,pixKeyNorm,parseReq,packBook,unpackBook,slotsPayload,bookAvail,clientDebts,clientInfo,ensureCharges,buildMsg,first,initials,addDays,diffDays,freeSlots,daySlots,usage,retDaysFor,visitInfo,makeCaption,waMsg,parseRows,b64e,b64d,monShift,nextPeriod,todayISO,money,stats,dueReturns,bookingData,getS:function(){return S},setS:function(x){S=x},defaults,loadDemo,save,suggestedCatalog};\n})();\n</script>`;
 
 let pass = 0, fail = 0; const fails = [];
 function ok(cond, name, extra) { if (cond) pass++; else { fail++; fails.push(name + (extra !== undefined ? ' → ' + JSON.stringify(extra) : '')); } }
@@ -199,6 +199,61 @@ function parseTLV(s) { const o = {}; let i = 0; while (i < s.length) { const id 
   ok(JSON.stringify(await T(t => t.parseRows('Corte | 40,00\nBarba 30\nSobrancelha'))) === JSON.stringify([{ n: 'Corte', p: 'R$ 40' }, { n: 'Barba', p: 'R$ 30' }, { n: 'Sobrancelha', p: '' }]), 'parseRows tabela');
   ok((await T(t => t.b64d(t.b64e('Ação & Cia 💈')))) === 'Ação & Cia 💈', 'b64 ida e volta com acentos/emoji');
   ok(JSON.stringify(await T(t => [t.monShift('2026-12', 1), t.monShift('2026-01', -1), t.nextPeriod('2026-12')])) === '["2027-01","2025-12","2027-01"]', 'troca de mês/ano');
+
+  // ---- sincronização: juntar base, este aparelho e o Drive ----
+  const sy = await T(t => {
+    const cp = x => JSON.parse(JSON.stringify(x)), o = {};
+    const base = t.defaults();
+    base.settings.shop = 'Zé'; base.services = [{ id: 's1', name: 'Corte', price: 4000 }, { id: 's2', name: 'Barba', price: 3000 }];
+    base.plans = [{ id: 'p1', name: 'Mensal', items: ['s1', 's2'], perMonth: 0, price: 16000 }];
+    base.clients = [{ id: 'a', name: 'Ana', phone: '67991110000', note: '', visits: ['2026-12-01'] }, { id: 'b', name: 'Beto', phone: '', note: '', visits: [] }];
+    base.tx = [{ id: 't1', clientId: 'b', type: 'pay', amount: 100, ts: 1 }]; base.blocks = ['2026-12-25'];
+    const M = (f, g, b) => { const l = cp(base), r = cp(base); f(l); g(r); return t.mergeDocs(b === undefined ? base : b, l, r); }, nada = () => {};
+    let m = M(l => { l.clients[0].note = 'VIP'; l.clients[0].visits.push('2026-12-10'); l.clients.push({ id: 'c', name: 'Caio', visits: [] }); }, r => { r.clients[0].phone = '67992220000'; r.clients[0].visits.push('2026-12-12'); r.clients.push({ id: 'd', name: 'Davi', visits: [] }); });
+    const a = m.clients.find(c => c.id === 'a');
+    o.campos = a.note === 'VIP' && a.phone === '67992220000'; o.visitas = a.visits.join(); o.novos = m.clients.map(c => c.id).sort().join('');
+    m = M(l => { l.clients = l.clients.filter(c => c.id !== 'b'); l.tx = []; }, r => { r.tx.push({ id: 't2', clientId: 'b', type: 'pay', amount: 5, ts: 2 }); });
+    o.excluido = m.clients.length === 1 && m.tx.length === 0;
+    m = M(l => { l.clients[0].visits = []; l.blocks = []; }, r => { r.blocks.push('2026-12-31'); }); o.desfeito = m.clients[0].visits.length === 0 && m.blocks.join() === '2026-12-31';
+    const deb = (id) => ({ id, clientId: 'a', type: 'debt', period: '2026-12', amount: 16000, ts: 1 });
+    m = M(l => l.tx.push(deb('x1')), r => r.tx.push(deb('x2'))); o.mensal = m.tx.filter(x => x.type === 'debt').map(x => x.id).join();
+    m = M(l => { l.clients[0].skip = ['2026-12']; }, r => r.tx.push(deb('x2'))); o.removida = m.tx.filter(x => x.type === 'debt').length;
+    m = M(l => { l.settings.shop = 'Novo'; l.settings.theme = 'dark'; l.settings.gd = 1; }, r => { r.settings.city = 'Anastácio'; r.settings.theme = 'light'; }); o.cfg = [m.settings.shop, m.settings.city, m.settings.theme, m.settings.gd].join();
+    m = M(l => { l.services = l.services.filter(x => x.id !== 's2'); l.plans[0].items = ['s1']; }, r => { r.combos.push({ id: 'k', name: 'K', items: ['s1', 's2'], price: 1, sent: {} }); }); o.servico = m.combos[0].items.join() + '|' + m.plans[0].items.join();
+    // dois aparelhos independentes, primeira vez
+    const l = t.defaults(), r = cp(base); l.settings.shop = 'Outro'; l.settings.ig = 'ze';
+    l.services = [{ id: 'z1', name: 'corte', price: 4500 }, { id: 'z3', name: 'Luzes', price: 9000 }]; l.plans = [{ id: 'q1', name: 'MENSAL', items: ['z1'], perMonth: 0, price: 1 }];
+    l.clients = [{ id: 'm', name: 'Ana Lima', phone: '(67) 99111-0000', visits: ['2026-12-03'], sub: { planId: 'q1', active: true } }, { id: 'n', name: 'Nina', phone: '', visits: [] }, { id: 'ex', name: 'Exemplo', demo: true, visits: [] }];
+    l.tx = [{ id: 'y', clientId: 'm', type: 'pay', amount: 7, ts: 3 }, { id: 'ey', clientId: 'ex', type: 'pay', amount: 7, ts: 3, demo: true }]; l.appts = [{ id: 'h', clientId: 'm', date: '2026-12-20', time: '10:00', status: 'ok' }];
+    m = t.mergeDocs(null, l, r); const an = m.clients.filter(c => /Ana/.test(c.name));
+    o.junta = [m.clients.map(c => c.id).sort().join(''), an.length, an[0].visits.join(), an[0].sub.planId, m.services.map(x => x.name).sort().join(), m.plans.length, m.tx.map(x => x.clientId).sort().join(''), m.appts[0].clientId, m.settings.shop, m.settings.ig].join(' / ');
+    // sorteio: mudanças ao acaso em dois aparelhos; nada some e os dois terminam iguais
+    let seed = 7; const rnd = n => (seed = (seed * 1103515245 + 12345) % 2147483648) % n; o.sorteio = 0;
+    for (let k = 0; k < 300; k++) {
+      const b = t.defaults(); for (let i = 0; i < 12; i++) { b.clients.push({ id: 'c' + i, name: 'N' + i, note: '', visits: ['2026-11-0' + (1 + i % 9)] }); b.tx.push({ id: 't' + i, clientId: 'c' + i, type: 'pay', amount: i, ts: i }); }
+      const A = cp(b), B = cp(b), fica = new Set(b.clients.map(c => c.id)), vis = [];
+      [[A, 'A', 0], [B, 'B', 6]].forEach(([d, n, off]) => { for (let j = 0; j < 8; j++) { const id = 'c' + (off + rnd(6)), c = d.clients.find(x => x.id === id), op = rnd(4); if (op === 0) { d.clients.push({ id: n + k + j, name: n, visits: [] }); fica.add(n + k + j); } else if (c && op === 1) { d.clients = d.clients.filter(x => x !== c); d.tx = d.tx.filter(x => x.clientId !== id); fica.delete(id); } else if (c && op === 2) { c.visits.push('2026-12-' + (10 + j)); vis.push([id, '2026-12-' + (10 + j)]); } else if (c) c.note = n + j; } });
+      const m1 = t.mergeDocs(b, A, B), m2 = t.mergeDocs(B, B, m1), m3 = t.mergeDocs(m1, m1, m2);
+      const ids = m1.clients.map(c => c.id).sort().join(), esp = [...fica].sort().join();
+      const okv = vis.every(([id, d]) => { const c = m1.clients.find(x => x.id === id); return !c || c.visits.includes(d); });
+      if (ids === esp && okv && t.canonDoc(m1) === t.canonDoc(m2) && t.canonDoc(m2) === t.canonDoc(m3) && m1.tx.every(x => fica.has(x.clientId))) o.sorteio++;
+    }
+    // valor vazio não pode fazer os aparelhos ficarem reenviando sem parar
+    const n1 = cp(base), n2 = cp(base); n1.clients[0].obs = null; o.vazio = t.canonDoc(n1) === t.canonDoc(n2);
+    return o;
+  });
+  ok(sy.campos, 'sincronia: campos diferentes do mesmo cliente são juntados');
+  ok(sy.visitas === '2026-12-01,2026-12-10,2026-12-12', 'sincronia: atendimentos dos dois aparelhos', sy.visitas);
+  ok(sy.novos === 'abcd', 'sincronia: clientes novos dos dois aparelhos', sy.novos);
+  ok(sy.excluido, 'sincronia: cliente excluído não volta, nem o histórico dele');
+  ok(sy.desfeito, 'sincronia: atendimento e folga apagados não voltam');
+  ok(sy.mensal === 'x2', 'sincronia: mensalidade lançada nos dois aparelhos vira uma só', sy.mensal);
+  ok(sy.removida === 0, 'sincronia: mensalidade removida não volta pelo outro aparelho', sy.removida);
+  ok(sy.cfg === 'Novo,Anastácio,dark,1', 'sincronia: configurações juntadas; aparência e login são de cada aparelho', sy.cfg);
+  ok(sy.servico === 's1|s1', 'sincronia: serviço excluído sai dos combos e pacotes', sy.servico);
+  ok(sy.junta === 'abn / 1 / 2026-12-01,2026-12-03 / p1 / Barba,Corte,Luzes / 1 / ab / a / Zé / ze', 'sincronia: primeira junção reconhece cliente, serviço e pacote repetidos', sy.junta);
+  ok(sy.sorteio === 300, 'sincronia: 300 combinações ao acaso sem perder nada e terminando iguais', sy.sorteio);
+  ok(sy.vazio, 'sincronia: campo vazio não conta como mudança');
 
   // ---- demo ----
   const demo = await T(t => { t.setS(t.defaults()); t.loadDemo(); const S = t.getS(); return { c: S.clients.length, pl: S.plans.length, ap: S.appts.length, tx: S.tx.length }; });

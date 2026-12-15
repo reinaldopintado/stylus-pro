@@ -7,6 +7,7 @@ Testes automáticos que abrem o app no Google Chrome, como se fosse um celular, 
 - `copia.js`: cópia de segurança: arquivo, planilha do Excel, trazer os dados de volta e cópia automática no Google Drive (o Google é simulado, sem conta real). Precisa do Python com `openpyxl` para conferir a planilha.
 - `entrega.js`: checagens antes de entregar ao cliente: se o app pode ser instalado, ícones, telas de vários tamanhos (celular pequeno até computador), uso sem internet e peso da página.
 - `computador.js`: versão para computador: menu lateral, telas em colunas, janelas no centro, uso com mouse e teclado. Também confere que o celular continua com a barra de baixo.
+- `sincronia.js`: celular e computador usados juntos com a mesma conta Google (simulada em `drive-falso.js`): mudanças ao mesmo tempo, sem internet, login vencido, horário repetido e junção de dois aparelhos que já tinham dados.
 
 A data dos testes fica fixa em 14/12/2026, para o resultado ser sempre o mesmo.
 
