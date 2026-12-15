@@ -559,6 +559,7 @@ function buildMsg(c,tone,mode,withPix){
 
 /* ---------- ícones (SVG, traço 1.9) ---------- */
 var ICO={
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
   users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.3c2.1.7 3.5 2.6 3.5 5.7"/>',
   userplus:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M19 8v6M16 11h6"/>',
@@ -634,6 +635,7 @@ function viewHome(){
    +'<div><span>Próx. 7 dias</span><b class="gold">'+money(st.soon)+'</b><small>a vencer</small></div>'
    +'<div><span>Recebido no mês</span><b class="green">'+money(st.recv)+'</b><small>até hoje</small></div>'
    +'<div><span>Pacotes ativos</span><b class="gold">'+money(st.mrr)+'<span style="font-size:12px;font-weight:500">/mês</span></b><small>'+st.subsN+' '+plural(st.subsN,'cliente','clientes')+'</small></div></div></section>';
+  h+=licCard(true);
   h+=backupReminder();
   h+=stepsCard();
   if(!S.clients.length)return h;
@@ -743,7 +745,7 @@ function viewSettings(){
    +'<label>Aparência<select name="theme">'+opt('light','Claro',s.theme||'light')+opt('dark','Escuro',s.theme||'light')+'</select></label>'
    +'<label>Lembrar o cliente de voltar após<select name="ret">'+[15,21,30,45,60].map(function(n){return opt(String(n),n+' dias',String(s.ret||30))}).join('')+'</select></label>'
    +'<p class="err" role="alert"></p><button class="btn gold" type="submit">Salvar configurações</button></form>';
-  var left=h;h='<h2 class="sec">Seus dados</h2><div class="card stack">'+bkStatusHtml();
+  var left=h;h=licCard()+'<h2 class="sec">Seus dados</h2><div class="card stack">'+bkStatusHtml();
   if(GCID)h+=s.gd
     ?'<div class="gdbox on"><b>'+I('sparkles',18)+'Cópia automática ligada</b><p class="note">Tudo o que você faz no app é guardado sozinho na pasta <b>Stylus Pro</b> do seu Google Drive'+(s.gdEmail?' (<b>'+esc(s.gdEmail)+'</b>)':'')+', junto com uma planilha para consultar.</p>'+devsHtml()+'<div class="two"><button class="btn gold" data-act="gdnow">'+(otherDevs().length?'Sincronizar agora':'Guardar agora')+'</button>'+(s.gdFolder?'<a class="btn ghost" href="https://drive.google.com/drive/folders/'+esc(s.gdFolder)+'" target="_blank" rel="noopener">Abrir no Drive</a>':'<button class="btn ghost" data-act="gdrestore">Restaurar do Drive</button>')+'</div><button class="linkbtn" data-act="gdoff">Desligar a cópia automática</button></div>'
     :'<div class="gdbox"><b>'+I('sparkles',18)+'Cópia automática no Google Drive</b><p class="note">Seus clientes, agenda e pagamentos vão sozinhos para o <b>seu</b> Google Drive, com uma planilha para consultar. Se trocar ou perder o '+dev()+', é só entrar com a mesma conta e trazer tudo de volta.</p><p class="note">Também serve para usar o app <b>no celular e no computador ao mesmo tempo</b>: ligue nos dois com a mesma conta.</p><button class="btn gold" data-act="gdconnect">Ligar com minha conta Google</button><a class="linkbtn" href="privacidade.html" target="_blank" rel="noopener">Como seus dados ficam protegidos</a></div>';
@@ -756,7 +758,7 @@ function viewSettings(){
    +((S.clients.some(function(c){return c.demo})||S.services.some(function(x){return x.demo})||S.plans.some(function(x){return x.demo}))?'<button class="btn ghost" data-act="rmdemo">Remover exemplos</button>':'')
    +'<button class="btn ghost danger" data-act="wipe">Apagar todos os dados</button></div>';
   if(deferredPrompt)h+='<button class="btn gold" data-act="install" style="margin-top:14px">Instalar app no '+dev()+'</button>';
-  h+='<p class="note" style="text-align:center;margin-top:18px">'+APP_NAME+' · v2.7 · Barbearias<br>por Reinaldo Pintado @reinaldojun1or<br>'+(isPC()?'Dica: no Chrome ou no Edge, instale o app para abrir direto da área de trabalho.':'Dica: no iPhone, use Compartilhar → Adicionar à Tela de Início.')+'</p>';
+  h+='<p class="note" style="text-align:center;margin-top:18px">'+APP_NAME+' · v2.8 · Barbearias<br>por Reinaldo Pintado @reinaldojun1or<br>'+(isPC()?'Dica: no Chrome ou no Edge, instale o app para abrir direto da área de trabalho.':'Dica: no iPhone, use Compartilhar → Adicionar à Tela de Início.')+'</p>';
   return top+two(left,h,'flush');
 }
 /* ---------- agenda ---------- */
@@ -1005,6 +1007,7 @@ function render(keepScroll){
   if(bk){document.documentElement.setAttribute('data-theme','light');document.body.classList.add('bkmode');$('#app').innerHTML=viewBooking(bk);$('#tabs').hidden=true;$('#fab').hidden=true;if(!keepScroll)window.scrollTo(0,0);return}
   if(visitPage()){document.documentElement.setAttribute('data-theme','light');document.body.classList.add('bkmode');$('#app').innerHTML=viewVisit();$('#tabs').hidden=true;$('#fab').hidden=true;return}
   document.body.classList.remove('bkmode');$('#tabs').hidden=false;
+  if(S.settings.shop||hasRealData())trialInit();
   ensureCharges();
   var act=document.activeElement,key=DESK.matches&&act&&act!==document.body?focusKey(act):'';
   var v=ui.view,html=v==='home'?viewHome():v==='agenda'?viewAgenda():v==='clients'?viewClients():v==='client'?viewClient():v==='combos'?viewCombos():v==='posts'?viewPosts():v==='post'?viewPost():viewSettings();
@@ -1096,6 +1099,8 @@ function mergeDocs(b,l,r){
   m.settings=rec3(b?B.settings||{}:null,l.settings||{},r.settings||{});
   if(!b&&m.settings.agWaDemo&&(r.settings||{}).agWa&&!r.settings.agWaDemo)delete m.settings.agWaDemo;
   LOCAL_CFG.forEach(function(k){var v=(l.settings||{})[k];if((k==='gdXlsx'||k==='gdFolder')&&!v)v=(r.settings||{})[k];if(v===undefined)delete m.settings[k];else m.settings[k]=v});
+  var tr=[(l.settings||{}).trial,(r.settings||{}).trial].filter(Boolean).sort()[0];if(tr)m.settings.trial=tr; // teste grátis: vale a data mais antiga
+  if(!b&&(l.settings||{}).lic&&!(r.settings||{}).lic)m.settings.agWa=l.settings.agWa; // o código vale junto com o número dele
   m.blocks=set3(B.blocks,l.blocks,r.blocks);
   var lw=l.waSent,rw=r.waSent;
   m.waSent=!lw?rw||null:!rw?lw:lw.date===rw.date?{date:lw.date,ids:Object.assign({},rw.ids,lw.ids)}:lw.date>rw.date?lw:rw;
@@ -1137,6 +1142,61 @@ function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)|
 function devId(){var d=MEM.dev||ls('stylus_dev');if(!d){d=uid();ls('stylus_dev',d)}MEM.dev=d;return d}
 function otherDevs(){var m=ls('stylus_devs')||{},me=devId();return Object.keys(m).filter(function(k){return k!==me&&Date.now()-m[k].t<30*864e5}).map(function(k){return m[k]}).sort(function(a,b){return b.t-a.t})}
 function tokSet(t,exp){GD.tok=t;GD.exp=exp;ls('stylus_tok',t?{t:t,e:exp}:null)} // login do Google vale 1 hora: fica guardado só neste aparelho
+
+/* ---------- ativação: 7 dias grátis e código preso ao WhatsApp da barbearia ---------- */
+var LIC_PUB={x:'CZezthpFK_DVkUBlJsaiuYOfIsvxst5lPoKOTvaIb_k',y:'HCeM8AQzp-2jNKKIOksSJzMdyA0ZI7Ya0dFBL0CmwE4'}; // parte pública da chave: só confere códigos, não cria
+var LIC_DAYS=7,VENDA_WA='67992993654',VENDA_IG='reinaldojun1or'; // WhatsApp de vendas com DDD; vazio = abre o Instagram
+var LIC={code:'',ok:false,num:'',id:''};
+function licKey(n){return n?n.slice(0,4)+n.slice(-8):''} // com ou sem o 9 na frente é o mesmo número
+function licFind(t){var m=/SP1\.[\w-]+\.[\w-]+/.exec(String(t||''));return m?m[0]:''} // aceita a mensagem inteira colada
+function licRead(code){ // confere a assinatura do código
+  var p=code.split('.'),enc=new TextEncoder(),r={code:code,ok:false,num:'',id:''};
+  return Promise.resolve().then(function(){return crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:LIC_PUB.x,y:LIC_PUB.y},{name:'ECDSA',namedCurve:'P-256'},false,['verify'])}).then(function(k){
+    var b=atob(p[2].replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+    return crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,u,enc.encode('stylus-pro|'+p[1]));
+  }).then(function(ok){if(ok){r.ok=true;r.num=b64d(p[1]).split('|')[0]}return crypto.subtle.digest('SHA-256',enc.encode(code))})
+    .then(function(h){r.id=Array.prototype.map.call(new Uint8Array(h).slice(0,6),function(x){return ('0'+x.toString(16)).slice(-2)}).join('');return r}).catch(function(){return r});
+}
+function licCancelled(force){ // lista de códigos cancelados, conferida uma vez por dia quando há internet
+  var c=ls('stylus_canc')||{d:'',l:[]};if(!navigator.onLine||(!force&&c.d===todayISO()))return Promise.resolve(c.l);
+  return fetch('cancelados.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var l=Array.isArray(j.cancelados)?j.cancelados:[];ls('stylus_canc',{d:todayISO(),l:l});return l}).catch(function(){return c.l});
+}
+function trialInit(){ // o teste começa no primeiro uso e vale a data mais antiga (aparelho, cópia ou outro aparelho)
+  var s=S.settings,a=ls('stylus_teste'),d=[a,s.trial].filter(function(x){return /^\d{4}-\d\d-\d\d$/.test(x||'')}).sort()[0]||todayISO();
+  if(a!==d)ls('stylus_teste',d);if(s.trial!==d){s.trial=d;metaSave()}
+}
+function licState(){
+  var s=S.settings,why='';
+  if(s.lic){
+    if(LIC.code!==s.lic){if(LIC.wait!==s.lic){LIC.wait=s.lic;licRead(s.lic).then(function(r){if(S.settings.lic!==r.code)return;LIC=r;if(!bookingData()&&!visitPage())showNews()})}return {st:'wait'}}
+    why=!LIC.ok?'invalido':((ls('stylus_canc')||{}).l||[]).indexOf(LIC.id)>-1?'cancelado':licKey(LIC.num)!==licKey(waNumber(s.agWa))?'numero':'';
+    if(!why)return {st:'on'};
+  }
+  var left=LIC_DAYS-Math.max(0,diffDays(todayISO(),s.trial||todayISO()));
+  return {st:left>0?'trial':'off',left:left,why:why};
+}
+function licLocked(){return licState().st==='off'}
+function licWhy(w){return w==='numero'?'O código vale só para o WhatsApp '+phoneFmt(LIC.num)+', e o app está com outro número em Horário de trabalho. Volte ao número do código ou peça um novo.':w==='cancelado'?'O código deste app foi cancelado. Fale com quem vendeu o app para você.':w==='invalido'?'O código guardado neste aparelho não é válido. Cole o código de novo.':''}
+function licBuy(){
+  var n=waNumber(S.settings.agWa||''),t='Olá! Quero ativar o Stylus Pro'+(S.settings.shop?' da '+S.settings.shop:'')+'.'+(n&&!S.settings.agWaDemo?' WhatsApp da barbearia: '+phoneFmt(n):'');
+  return '<a class="btn ghost" target="_blank" rel="noopener" href="'+esc(VENDA_WA?waUrl(waNumber(VENDA_WA),t):'https://www.instagram.com/'+VENDA_IG+'/')+'">Comprar</a>';
+}
+function licCard(home){
+  var l=licState();if(l.st==='wait'||(home&&(l.st==='on'||(l.st==='trial'&&l.left>3&&!l.why))))return '';
+  if(l.st==='on')return '<h2 class="sec">Ativação</h2><div class="card"><p class="bkst" style="margin:0">'+I('check',18)+'App ativado para '+esc(phoneFmt(LIC.num))+'</p></div>';
+  var off=l.st==='off';
+  return (home?'':'<h2 class="sec">Ativação</h2>')+'<div class="card stack lic" style="margin-bottom:14px"><p><b>'+(off?'Seu teste grátis terminou':l.left===1?'Último dia do teste grátis':'Teste grátis: faltam '+l.left+' dias')+'</b></p><p class="sub">'+(l.why?esc(licWhy(l.why))+' ':'')+(off?'Seus dados continuam aqui: você pode ver, corrigir e salvar uma cópia. Para cadastrar, marcar horários e registrar atendimentos, ative o app.':'Para continuar usando depois do teste, ative com o código de compra. É pagamento único.')+'</p><div class="two"><button class="btn gold" data-act="licopen">Ativar app</button>'+licBuy()+'</div></div>';
+}
+function sheetLic(){
+  var l=licState();
+  openSheet(l.st==='off'?'Seu teste grátis terminou':'Ativar o app','<form novalidate data-form="lic"><p class="sub" style="margin-bottom:12px">'+(l.st==='off'?'Seus dados estão guardados. ':'')+'Cole aqui o código que você recebeu. Pode colar a mensagem inteira.</p><label>Código de ativação<textarea name="code" rows="4" placeholder="SP1…" autocomplete="off" autocapitalize="none" spellcheck="false"></textarea></label><p class="err" role="alert"></p><div class="stack"><button class="btn gold" type="submit">Ativar</button>'+licBuy()+'</div></form>');
+}
+function licUse(r){ // o número do código passa a ser o WhatsApp da barbearia
+  var s=S.settings;s.lic=r.code;LIC=r;if(licKey(waNumber(s.agWa||''))!==licKey(r.num))s.agWa=phoneFmt(r.num);delete s.agWaDemo;
+  save();closeSheet();render(true);toast('App ativado ✓ Bom trabalho!');
+}
+// com o teste encerrado, dá para ver, corrigir, excluir e exportar; o que cria coisa nova pede o código
+var LIC_ACTS=['newclient','visit','visitdate','newplan','plansub','subnew','slotadd','apptfor','pastereq','apptdone','newservice','newcombo','suggest','demo','pay','fab','newpost','sharesl'],LIC_FORMS=['appt','paste','visit','attend','sub','pay'];
 
 /* ---------- cópia de segurança: Google Drive, arquivo e planilha ---------- */
 var GD_SCOPE='https://www.googleapis.com/auth/drive.file'; // só enxerga os arquivos que o próprio app criou
@@ -1339,7 +1399,7 @@ function saveBackupFile(){
   }else dl();
 }
 function downloadBlob(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)}
-function applyBackup(d){var b=defaults();S={v:1,settings:Object.assign(b.settings,d.settings||{}),clients:d.clients,tx:d.tx,services:d.services||[],combos:d.combos||[],plans:d.plans||[],appts:d.appts||[],blocks:d.blocks||[]};S.settings.niche='barbearia'}
+function applyBackup(d){var b=defaults(),lic=S.settings.lic;S={v:1,settings:Object.assign(b.settings,d.settings||{}),clients:d.clients,tx:d.tx,services:d.services||[],combos:d.combos||[],plans:d.plans||[],appts:d.appts||[],blocks:d.blocks||[]};S.settings.niche='barbearia';if(lic&&!S.settings.lic)S.settings.lic=lic}
 function restoreText(t){
   var d;try{d=JSON.parse(String(t||'').trim())}catch(e){d=null}
   if(!d||!Array.isArray(d.clients)||!Array.isArray(d.tx)){toast('Esse arquivo não é uma cópia do '+APP_NAME);return}
@@ -2496,6 +2556,7 @@ var A={
   sharesl:function(el){sheetShare(el.dataset.id)},
   shdays:function(el){ui.shDays=+el.dataset.k;var f=$('#shareForm'),to=f?f.elements.to.value:'';sheetShare(to)},
   shcopy:function(){copyText(shareText()).then(function(ok){toast(ok?'Mensagem copiada ✓ Cole no WhatsApp ou Status':'Não consegui copiar.')})},
+  licopen:function(){sheetLic()},
   imowner:function(){ui.owner=true;render();sheetWelcome()},
   copyslug:function(){
     var f=$('form[data-form=settings]');if(!slugOk(f))return;
@@ -2579,7 +2640,7 @@ var A={
   copypix:function(){var st=chargeState(),m=buildMsg(st.c,st.tone,st.mode,true);if(!m.pix){toast('Cadastre sua chave Pix em Config');return}copyText(m.pix).then(function(ok){toast(ok?'Pix copia e cola copiado ✓':'Não consegui copiar.')})},
   demo:function(){loadDemo();ui.view='home';render();toast('Exemplos carregados')},
   rmdemo:function(){var ids=S.clients.filter(function(c){return c.demo}).map(function(c){return c.id});S.clients=S.clients.filter(function(c){return !c.demo});S.tx=S.tx.filter(function(t){return ids.indexOf(t.clientId)<0});S.services=S.services.filter(function(x){return !x.demo});S.combos=S.combos.filter(function(x){return !x.demo});if(S.settings.agWaDemo){S.settings.agWa='';delete S.settings.agWaDemo}S.plans=S.plans.filter(function(x){return !x.demo});S.appts=(S.appts||[]).filter(function(a){return ids.indexOf(a.clientId)<0});pruneCombos();save();render(true);toast('Exemplos removidos')},
-  wipe:function(){confirmBox('Apagar TODOS os clientes, lançamentos e configurações deste aparelho?','Apagar tudo',function(){S=defaults();ui.owner=true;tokSet('',0);basesClear();ls('stylus_devs',null);save();ui.view='home';render();toast('Dados apagados')})},
+  wipe:function(){confirmBox('Apagar TODOS os clientes, lançamentos e configurações deste aparelho?','Apagar tudo',function(){var o=S.settings,on=licState().st==='on';S=defaults();if(on){S.settings.lic=o.lic;S.settings.agWa=o.agWa}ui.owner=true;tokSet('',0);basesClear();ls('stylus_devs',null);save();ui.view='home';render();toast('Dados apagados')})},
   copybackup:function(){copyText(JSON.stringify(S)).then(function(ok){if(ok)markBackup('texto');toast(ok?'Cópia copiada ✓ Cole em um lugar seguro':'Não consegui copiar o backup.')})},
   dlbackup:function(){saveBackupFile()},
   dlxlsx:function(){saveXlsx()},
@@ -2600,6 +2661,7 @@ var A={
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-act]');if(!el)return;
   var a=el.dataset.act;
+  if(LIC_ACTS.indexOf(a)>-1&&licLocked()){sheetLic();return}
   if(A[a])A[a](el,e);
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeSheet();return}
@@ -2679,6 +2741,7 @@ var H={
     if((hm2m(b)-hm2m(a))/st>45)return err(f,'Muitos horários por dia. Aumente o tempo de cada atendimento.');
     if((l1&&!l2)||(!l1&&l2)||(l1&&hm2m(l1)>=hm2m(l2)))return err(f,'Preencha o almoço de/até, ou deixe os dois vazios.');
     if(url&&!/^https?:\/\//i.test(url))return err(f,'O link público precisa começar com https://');
+    if(licState().st==='on'&&licKey(waNumber(wa))!==licKey(LIC.num)&&!f.dataset.force){f.dataset.force='1';return err(f,'Seu código de ativação vale só para '+phoneFmt(LIC.num)+'. Com outro número, você vai precisar pedir um novo código. Para trocar mesmo assim, '+tap()+' em Salvar de novo.')}
     delete S.settings.agWaDemo;Object.assign(S.settings,{agWa:wa,agDays:days,agStart:a,agEnd:b,agStep:st,agLunch1:l1,agLunch2:l2,appUrl:url});
     save();closeSheet();render(true);toast('Horário de trabalho salvo ✓');
   },
@@ -2770,9 +2833,20 @@ var H={
   },
   igprofile:function(f){var fd=new FormData(f);S.settings.ig=String(fd.get('ig')||'').trim().replace(/^@/,'').replace(/[^A-Za-z0-9._]/g,'');save();render(true);toast('Perfil salvo ✓')},
   charge:function(){},
+  lic:function(f){
+    var c=licFind(f.elements.code.value);if(!c)return err(f,'Não achei o código. Copie a mensagem inteira que você recebeu e cole aqui.');
+    err(f,'Conferindo…');
+    Promise.all([licRead(c),licCancelled(true)]).then(function(x){
+      var r=x[0],n=waNumber(S.settings.agWa||'');if(!f.isConnected)return;
+      if(!r.ok)return err(f,'Este código não é válido. Confira se copiou inteiro, do começo ao fim.');
+      if(x[1].indexOf(r.id)>-1)return err(f,'Este código foi cancelado. Fale com quem vendeu o app para você.');
+      if(n&&!S.settings.agWaDemo&&licKey(n)!==licKey(r.num))return confirmBox('Este código é do WhatsApp '+phoneFmt(r.num)+', mas o app está com '+phoneFmt(n)+'. Se continuar, os pedidos de horário vão chegar no '+phoneFmt(r.num)+'.','Usar o número do código',function(){licUse(r)});
+      licUse(r);
+    });
+  },
   welcome:function(f){var fd=new FormData(f);if(!slugOk(f))return;ui.owner=true;S.settings.slug=slugify(fd.get('slug'));S.settings.shop=String(fd.get('shop')||'').trim();S.settings.owner=String(fd.get('owner')||'').trim();save();closeSheet();render()}
 };
-document.addEventListener('submit',function(e){var f=e.target;e.preventDefault();var h=H[f.dataset.form];if(h)h(f)});
+document.addEventListener('submit',function(e){var f=e.target;e.preventDefault();var n=f.dataset.form,h=H[n];if(LIC_FORMS.indexOf(n)>-1&&licLocked()){sheetLic();return}if(h)h(f)});
 
 /* ---------- exemplos ---------- */
 function loadDemo(){
@@ -2819,10 +2893,11 @@ window.addEventListener('online',gdTick);
 window.addEventListener('offline',cloudBar);
 window.addEventListener('hashchange',function(){closeSheet();if(!handleHash()){BK={day:null,time:null,month:null};render()}});
 render();setTimeout(gdTick,800);
+if(S.settings.lic&&!bookingData())licCancelled().then(function(){if(LIC.code&&licState().why)showNews()});
 if(!bookingData()&&!handleHash()&&!S.settings.shop&&!S.clients.length&&!visitPage())sheetWelcome();
 function sheetWelcome(){
   var p=pathSlug(),n=p?slugName(p):'';
-  openSheet('Bem-vindo ao '+APP_NAME,'<form novalidate data-form="welcome"><p class="sub" style="margin-bottom:12px">Agenda, clientes, pacotes mensais, lembretes de retorno, combos e posts para a sua barbearia. Vamos começar:</p><label>Nome da barbearia<input name="shop" maxlength="40" placeholder="Ex.: Barbearia do Zé" autocomplete="off" value="'+esc(n)+'"></label>'+'<label>Seu nome<input name="owner" maxlength="40" placeholder="Ex.: José" autocomplete="off"></label>'+slugField(p,!p)+'<p class="err" role="alert"></p><div class="stack"><button class="btn gold" type="submit">Começar</button><button class="linkbtn" type="button" data-act="restoreopen">Já usa o '+APP_NAME+'? Trazer meus dados</button></div></form>');
+  openSheet('Bem-vindo ao '+APP_NAME,'<form novalidate data-form="welcome"><p class="sub" style="margin-bottom:12px">Agenda, clientes, pacotes mensais, lembretes de retorno, combos e posts para a sua barbearia. São 7 dias grátis para testar. Vamos começar:</p><label>Nome da barbearia<input name="shop" maxlength="40" placeholder="Ex.: Barbearia do Zé" autocomplete="off" value="'+esc(n)+'"></label>'+'<label>Seu nome<input name="owner" maxlength="40" placeholder="Ex.: José" autocomplete="off"></label>'+slugField(p,!p)+'<p class="err" role="alert"></p><div class="stack"><button class="btn gold" type="submit">Começar</button><button class="linkbtn" type="button" data-act="restoreopen">Já usa o '+APP_NAME+'? Trazer meus dados</button></div></form>');
 }
 })();
 </script>

@@ -1,4 +1,4 @@
-const CACHE = 'stylus-v28';
+const CACHE = 'stylus-v29';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -11,6 +11,7 @@ self.addEventListener('fetch', e => {
   // guarda só o próprio app e as letras; dados do Google Drive vêm sempre direto da internet
   const u = new URL(e.request.url);
   if (u.origin !== self.location.origin && !/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) return;
+  if (u.pathname.endsWith('/cancelados.json')) return; // códigos cancelados: sempre a lista atual
   // link com o nome da barbearia (/barbearia-do-ze): abre o próprio app, também sem internet
   let req = e.request;
   if (req.mode === 'navigate' && u.origin === self.location.origin) {
